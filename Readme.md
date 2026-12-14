@@ -97,6 +97,33 @@ Sokoban/
 
 ---
 
+## 2.5 Répartition des Types (`struct` et `enum` du Diagramme de Classes)
+
+**Règle d'or — Définition unique :** Chaque `struct` et chaque `enum` du projet n'est défini **qu'une seule fois**, dans le fichier `.h` de son propriétaire indiqué ci-dessous. Les autres membres utilisent ces types uniquement en incluant le `.h` correspondant, **sans jamais les redéfinir**.
+
+| Responsable | Fichier de définition | Type | Nature | Champs / Valeurs principaux |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kholoud** | `core/grid.h` | `Cases` | `enum` | `WALL`, `PLAYER`, `FLOOR`, `BOX`, `TARGET`, `PLAYER_ON_TARGET`, `BOX_ON_TARGET` |
+| **Kholoud** | `core/grid.h` | `Directions` | `enum` | `UP`, `DOWN`, `LEFT`, `RIGHT` *(+ `DIR_NONE` conseillé pour l'absence d'indice)* |
+| **Kholoud** | `core/grid.h` | `Position` | `struct` | `row`, `col` |
+| **Kholoud** | `core/grid.h` | `Grid` | `struct` | `rows`, `cols`, `nb_targets`, `box_on_targets`, matrice `Cases**` |
+| **Mohammed** | `core/stack.h` | `MvtCellule` | `struct` | `dir` (`Directions`), `pos` (`Position`), `pushed_box` (`bool`), `suivant` |
+| **Mohammed** | `core/stack.h` | `MvtPile` | `struct` | `taille`, pointeur vers le sommet (`MvtCellule*`) |
+| **Mohammed** | `core/bfs.h` | `BfsCellule` | `struct` | `grid` (`Grid*`), `pos`/`dir`, `chemin` (`char*`), `profond`, `suivant` |
+| **Mohammed** | `core/bfs.h` | `BfsFile` | `struct` | `taille`, `head` (`BfsCellule*`), `tail` (`BfsCellule*`) |
+| **Mohammed** | `core/game.h` | `GameStatus` | `enum` | `PLAYING`, `PAUSE`, `WON`, `LOST` |
+| **Mohammed** | `core/game.h` | `GameState` | `struct` | `level`, `time`, `undo_remaining`, `hint_remaining`, `steps`, `pushes`, `profile_id`, `grid`, `player_pos`, `player_dir`, `status`, piles Undo/Redo |
+| **Saousan** | `storage/storage.h` | `Profile` | `struct` | `id`, `nom`, `prenom` *(ou `username`)*, `created_at` |
+| **Saousan** | `storage/storage.h` | `Saved` | `struct` | `profile_id`, `level_id`, `grid_state`, `steps`, `pushes`, `time`, `hint_remaining`, `undo_remaining` |
+| **Saousan** | `storage/storage.h` | `Score` | `struct` | `id`, `profile_id`, `level_id`, `best_steps`, `best_pushes`, `best_time`, `replay_moves` |
+| **Douae** | `ui/assets.h` | *Types UI internes* | `struct` | Structures purement graphiques SDL3 (`Assets`, `Theme`, textures) — réutilise `Grid`, `Directions`, `GameState` |
+| **Houssein** | `ui/ui_*.h` | *Types UI internes* | `struct` | Structures d'écrans/audio/éditeur (`EditorState`, `AudioBank`) — réutilise `GameState`, `Profile`, `Saved`, `Score` |
+
+### Ordre de création des fichiers `.h` (pour débloquer tout le monde)
+1. **Kholoud** pose `core/grid.h` en premier (`Cases`, `Directions`, `Position`, `Grid`), car tous les autres modules en dépendent.
+2. **Mohammed** (`stack.h`, `bfs.h`, `game.h`) et **Saousan** (`storage.h`) posent leurs structures immédiatement après en incluant `"core/grid.h"`.
+3. **Douae** et **Houssein** incluent `"core/game.h"` et `"storage/storage.h"` pour brancher l'interface SDL3.
+
 ## 3. Communication entre les Modules (Appels de fonctions & `#include`)
 
 ### Comment inclure les fichiers des autres membres

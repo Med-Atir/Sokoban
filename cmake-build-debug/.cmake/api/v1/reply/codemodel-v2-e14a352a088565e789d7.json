@@ -1,0 +1,756 @@
+{
+	"configurations" : 
+	[
+		{
+			"abstractTargets" : 
+			[
+				{
+					"directoryIndex" : 1,
+					"id" : "Fontconfig::Fontconfig::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-Fontconfig__Fontconfig-Debug-495ae924bc503d2c39e8.json",
+					"name" : "Fontconfig::Fontconfig",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "Freetype::Freetype::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-Freetype__Freetype-Debug-801916dc836d62f1edf6.json",
+					"name" : "Freetype::Freetype",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "Git::Git::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-Git__Git-Debug-bf9e789adb8a8ffcb407.json",
+					"name" : "Git::Git",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "OpenGL::EGL::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-OpenGL__EGL-Debug-22f890602a0f30f0f48b.json",
+					"name" : "OpenGL::EGL",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "OpenGL::GL::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-OpenGL__GL-Debug-2eb44e7a528120e4769f.json",
+					"name" : "OpenGL::GL",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "OpenGL::GLES2::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-OpenGL__GLES2-Debug-56533d040f0c158dcf09.json",
+					"name" : "OpenGL::GLES2",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "OpenGL::GLES3::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-OpenGL__GLES3-Debug-803d417d90e178e08596.json",
+					"name" : "OpenGL::GLES3",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "OpenGL::GLU::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-OpenGL__GLU-Debug-c2a9caa815e732946dae.json",
+					"name" : "OpenGL::GLU",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "OpenGL::GLX::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-OpenGL__GLX-Debug-8c66721fef2e2468697e.json",
+					"name" : "OpenGL::GLX",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "OpenGL::OpenGL::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-OpenGL__OpenGL-Debug-9705fb3a9a61742615bc.json",
+					"name" : "OpenGL::OpenGL",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "PkgConfig::PC_FRIBIDI::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-PkgConfig__PC_FRIBIDI-Debug-9b3af28863c0e3a6ef0a.json",
+					"name" : "PkgConfig::PC_FRIBIDI",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "PkgConfig::PC_LIBDECOR::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-PkgConfig__PC_LIBDECOR-Debug-389e9db72b973336dca8.json",
+					"name" : "PkgConfig::PC_LIBDECOR",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "PkgConfig::PC_LIBDRM::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-PkgConfig__PC_LIBDRM-Debug-61f889448bc82b822f75.json",
+					"name" : "PkgConfig::PC_LIBDRM",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "PkgConfig::PC_LIBTHAI::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-PkgConfig__PC_LIBTHAI-Debug-4bc3806fb233c0ef5a3b.json",
+					"name" : "PkgConfig::PC_LIBTHAI",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "PkgConfig::PC_WAYLAND::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-PkgConfig__PC_WAYLAND-Debug-37f15bdb41acbfc8a95a.json",
+					"name" : "PkgConfig::PC_WAYLAND",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "SDL3-collector::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-SDL3-collector-Debug-6542e0f52e347ec4f30c.json",
+					"name" : "SDL3-collector",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "SDL3_Headers::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-SDL3_Headers-Debug-ad6fbb75f32b1a16d81b.json",
+					"name" : "SDL3_Headers",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "SDL3_test-collector::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-SDL3_test-collector-Debug-96daf441d20967e06d11.json",
+					"name" : "SDL3_test-collector",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "Threads::Threads::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Threads__Threads-Debug-6080db5346099644728c.json",
+					"name" : "Threads::Threads",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::ICE::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__ICE-Debug-b47d7e19ab98f32acf97.json",
+					"name" : "X11::ICE",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::SM::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__SM-Debug-42bb9f5deff3ca18a3a6.json",
+					"name" : "X11::SM",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::X11::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__X11-Debug-222302788cc60c927e8c.json",
+					"name" : "X11::X11",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::X11_xcb::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__X11_xcb-Debug-27e038dcb90765101f32.json",
+					"name" : "X11::X11_xcb",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::XRes::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__XRes-Debug-c7a2ef286bd6eef266da.json",
+					"name" : "X11::XRes",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xau::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xau-Debug-1034db052a4d7cbf9aff.json",
+					"name" : "X11::Xau",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xcomposite::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xcomposite-Debug-dacc375df335fae5f167.json",
+					"name" : "X11::Xcomposite",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xcursor::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xcursor-Debug-687ded61b784e253356d.json",
+					"name" : "X11::Xcursor",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xdamage::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xdamage-Debug-19fc484c8a8beb1c442d.json",
+					"name" : "X11::Xdamage",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xdmcp::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xdmcp-Debug-b1b157e9ea7d6565ef2b.json",
+					"name" : "X11::Xdmcp",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xext::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xext-Debug-d9184213b9b7e7113ee6.json",
+					"name" : "X11::Xext",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xfixes::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xfixes-Debug-d750ae8f00c223d09e21.json",
+					"name" : "X11::Xfixes",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xft::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xft-Debug-7d7e2da35070c322c75b.json",
+					"name" : "X11::Xft",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xi::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xi-Debug-49680c5eb96e4650e69f.json",
+					"name" : "X11::Xi",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xinerama::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xinerama-Debug-dc49a4474ab6cadd719e.json",
+					"name" : "X11::Xinerama",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xkb::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xkb-Debug-65a2ca99dfd1594c5679.json",
+					"name" : "X11::Xkb",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xpm::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xpm-Debug-d2a95508601bdcafbae3.json",
+					"name" : "X11::Xpm",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xrandr::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xrandr-Debug-aeafd7acd76de2a9521b.json",
+					"name" : "X11::Xrandr",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xrender::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xrender-Debug-e3e632ee02f1650822cd.json",
+					"name" : "X11::Xrender",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xss::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xss-Debug-18eead7c1b420a2487de.json",
+					"name" : "X11::Xss",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xt::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xt-Debug-db00035077a87ec1daa1.json",
+					"name" : "X11::Xt",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xtst::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xtst-Debug-36c8b4d386dda2e5eaa0.json",
+					"name" : "X11::Xtst",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xutil::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xutil-Debug-be94f3995cfd9734246f.json",
+					"name" : "X11::Xutil",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::Xv::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__Xv-Debug-be079ede8caf5600271f.json",
+					"name" : "X11::Xv",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb-Debug-bd6bb4ac614dbb4e204d.json",
+					"name" : "X11::xcb",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_composite::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_composite-Debug-8dbdc95c2b777221970f.json",
+					"name" : "X11::xcb_composite",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_damage::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_damage-Debug-5db09886904df9784314.json",
+					"name" : "X11::xcb_damage",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_dpms::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_dpms-Debug-7a85f44518213bcc0363.json",
+					"name" : "X11::xcb_dpms",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_dri2::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_dri2-Debug-858fdefaa4f7d97907a0.json",
+					"name" : "X11::xcb_dri2",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_dri3::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_dri3-Debug-71eeab1f26e7af79753d.json",
+					"name" : "X11::xcb_dri3",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_glx::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_glx-Debug-964793e7e5c31f39fb3f.json",
+					"name" : "X11::xcb_glx",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_present::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_present-Debug-9fb625480e30eb4b82d0.json",
+					"name" : "X11::xcb_present",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_randr::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_randr-Debug-c153a0d809a9402de640.json",
+					"name" : "X11::xcb_randr",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_record::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_record-Debug-774a33b3f8026f8c6dc7.json",
+					"name" : "X11::xcb_record",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_render::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_render-Debug-19a2edc0060e86690427.json",
+					"name" : "X11::xcb_render",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_res::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_res-Debug-111cac80d7900b3ca8e1.json",
+					"name" : "X11::xcb_res",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_screensaver::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_screensaver-Debug-a22804bbdadbe7254e41.json",
+					"name" : "X11::xcb_screensaver",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_shape::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_shape-Debug-e45513ff2f4b970c2d90.json",
+					"name" : "X11::xcb_shape",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_shm::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_shm-Debug-3333296c5c39372df5ed.json",
+					"name" : "X11::xcb_shm",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_sync::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_sync-Debug-24f6c5817c2f428bbac5.json",
+					"name" : "X11::xcb_sync",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xf86dri::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xf86dri-Debug-ccfb97307a956f5fd3f8.json",
+					"name" : "X11::xcb_xf86dri",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xfixes::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xfixes-Debug-cc779b033ae9e1ed57fe.json",
+					"name" : "X11::xcb_xfixes",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xinerama::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xinerama-Debug-ca60a672974046cbfb26.json",
+					"name" : "X11::xcb_xinerama",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xinput::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xinput-Debug-230fd19bde639916e5ac.json",
+					"name" : "X11::xcb_xinput",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xkb::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xkb-Debug-e856f49b5b181e8e7edb.json",
+					"name" : "X11::xcb_xkb",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xtest::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xtest-Debug-f92756031fbfcfd6f319.json",
+					"name" : "X11::xcb_xtest",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xv::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xv-Debug-06d80095830b62b09912.json",
+					"name" : "X11::xcb_xv",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xcb_xvmc::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xcb_xvmc-Debug-fff1e18cc03a55ff6397.json",
+					"name" : "X11::xcb_xvmc",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xkbcommon::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xkbcommon-Debug-3ad5cd1218657319d33c.json",
+					"name" : "X11::xkbcommon",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "X11::xkbfile::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-X11__xkbfile-Debug-e5573488cafd3aff906a.json",
+					"name" : "X11::xkbfile",
+					"projectIndex" : 1
+				}
+			],
+			"directories" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						18
+					],
+					"build" : ".",
+					"childIndexes" : 
+					[
+						1
+					],
+					"jsonFile" : "directory-.-Debug-fd6451d79dc282e2f566.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.24"
+					},
+					"projectIndex" : 0,
+					"source" : ".",
+					"targetIndexes" : 
+					[
+						2,
+						3
+					]
+				},
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17,
+						19,
+						20,
+						21,
+						22,
+						23,
+						24,
+						25,
+						26,
+						27,
+						28,
+						29,
+						30,
+						31,
+						32,
+						33,
+						34,
+						35,
+						36,
+						37,
+						38,
+						39,
+						40,
+						41,
+						42,
+						43,
+						44,
+						45,
+						46,
+						47,
+						48,
+						49,
+						50,
+						51,
+						52,
+						53,
+						54,
+						55,
+						56,
+						57,
+						58,
+						59,
+						60,
+						61,
+						62,
+						63,
+						64,
+						65,
+						66,
+						67,
+						68
+					],
+					"build" : "externals/SDL",
+					"jsonFile" : "directory-externals.SDL-Debug-c190a1655fe36f54196b.json",
+					"minimumCMakeVersion" : 
+					{
+						"string" : "3.16"
+					},
+					"parentIndex" : 0,
+					"projectIndex" : 1,
+					"source" : "externals/SDL",
+					"targetIndexes" : 
+					[
+						0,
+						1
+					]
+				}
+			],
+			"name" : "Debug",
+			"projects" : 
+			[
+				{
+					"abstractTargetIndexes" : 
+					[
+						18
+					],
+					"childIndexes" : 
+					[
+						1
+					],
+					"directoryIndexes" : 
+					[
+						0
+					],
+					"name" : "Sokoban",
+					"targetIndexes" : 
+					[
+						2,
+						3
+					]
+				},
+				{
+					"abstractTargetIndexes" : 
+					[
+						0,
+						1,
+						2,
+						3,
+						4,
+						5,
+						6,
+						7,
+						8,
+						9,
+						10,
+						11,
+						12,
+						13,
+						14,
+						15,
+						16,
+						17,
+						19,
+						20,
+						21,
+						22,
+						23,
+						24,
+						25,
+						26,
+						27,
+						28,
+						29,
+						30,
+						31,
+						32,
+						33,
+						34,
+						35,
+						36,
+						37,
+						38,
+						39,
+						40,
+						41,
+						42,
+						43,
+						44,
+						45,
+						46,
+						47,
+						48,
+						49,
+						50,
+						51,
+						52,
+						53,
+						54,
+						55,
+						56,
+						57,
+						58,
+						59,
+						60,
+						61,
+						62,
+						63,
+						64,
+						65,
+						66,
+						67,
+						68
+					],
+					"directoryIndexes" : 
+					[
+						1
+					],
+					"name" : "SDL3",
+					"parentIndex" : 0,
+					"targetIndexes" : 
+					[
+						0,
+						1
+					]
+				}
+			],
+			"targets" : 
+			[
+				{
+					"directoryIndex" : 1,
+					"id" : "SDL3-static::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-SDL3-static-Debug-edd451252a2f9e664ef7.json",
+					"name" : "SDL3-static",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 1,
+					"id" : "SDL3_test::@02ce23d1313b74ed2f3d",
+					"jsonFile" : "target-SDL3_test-Debug-47d65b17852968e8b01c.json",
+					"name" : "SDL3_test",
+					"projectIndex" : 1
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "Sokoban::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-Sokoban-Debug-2b2dda32b58b82925244.json",
+					"name" : "Sokoban",
+					"projectIndex" : 0
+				},
+				{
+					"directoryIndex" : 0,
+					"id" : "sqlite3::@6890427a1f51a3e7e1df",
+					"jsonFile" : "target-sqlite3-Debug-fa30542cab4d79ae2e38.json",
+					"name" : "sqlite3",
+					"projectIndex" : 0
+				}
+			]
+		}
+	],
+	"kind" : "codemodel",
+	"paths" : 
+	{
+		"build" : "/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug",
+		"source" : "/home/mohammed/Study/Semestre1/C/Sokoban"
+	},
+	"version" : 
+	{
+		"major" : 2,
+		"minor" : 10
+	}
+}

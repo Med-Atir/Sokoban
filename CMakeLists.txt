@@ -1,3 +1,7 @@
+#
+#THIS FILE HAS BEEN CREATED AND WRITEN 100% BY HANDS BY : ATIR MOHAMMED
+#
+
 cmake_minimum_required(VERSION 3.24)
 project(Sokoban LANGUAGES C)
 
@@ -47,6 +51,18 @@ add_executable(Sokoban
         ui/ui_menus.c
         ui/ui_editor.c
         ui/ui_audio.c
+        core/grid.h
+        core/rules.h
+        core/stack.h
+        core/bfs.h
+        core/game.h
+        storage/storage.h
+        ui/assets.h
+        ui/ui_board.h
+        ui/ui_hud.h
+        ui/ui_menus.h
+        ui/ui_editor.h
+        ui/ui_audio.h
 )
 
 target_include_directories(Sokoban PRIVATE

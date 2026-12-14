@@ -1,0 +1,63 @@
+{
+	"abstract" : true,
+	"backtrace" : 4,
+	"backtraceGraph" : 
+	{
+		"commands" : 
+		[
+			"add_library",
+			"find_package",
+			"CheckEGL"
+		],
+		"files" : 
+		[
+			"/home/mohammed/.local/share/JetBrains/Toolbox/apps/clion/bin/cmake/linux/x64/share/cmake-4.3/Modules/FindOpenGL.cmake",
+			"externals/SDL/cmake/sdlchecks.cmake",
+			"externals/SDL/CMakeLists.txt"
+		],
+		"nodes" : 
+		[
+			{
+				"file" : 2
+			},
+			{
+				"command" : 2,
+				"file" : 2,
+				"line" : 1839,
+				"parent" : 0
+			},
+			{
+				"command" : 1,
+				"file" : 1,
+				"line" : 864,
+				"parent" : 1
+			},
+			{
+				"file" : 0,
+				"parent" : 2
+			},
+			{
+				"command" : 0,
+				"file" : 0,
+				"line" : 758,
+				"parent" : 3
+			}
+		]
+	},
+	"codemodelVersion" : 
+	{
+		"major" : 2,
+		"minor" : 10
+	},
+	"id" : "OpenGL::GLES2::@02ce23d1313b74ed2f3d",
+	"imported" : true,
+	"local" : true,
+	"name" : "OpenGL::GLES2",
+	"paths" : 
+	{
+		"build" : "externals/SDL",
+		"source" : "externals/SDL"
+	},
+	"sources" : [],
+	"type" : "UNKNOWN_LIBRARY"
+}
