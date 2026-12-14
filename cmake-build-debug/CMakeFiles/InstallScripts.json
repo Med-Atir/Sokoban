@@ -1,8 +1,0 @@
-{
-	"InstallScripts" : 
-	[
-		"/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/cmake_install.cmake",
-		"/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/externals/SDL/cmake_install.cmake"
-	],
-	"Parallel" : false
-}

@@ -1,8 +1,0 @@
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/CMakeFiles/sqlite3.dir
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/CMakeFiles/Sokoban.dir
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/CMakeFiles/edit_cache.dir
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/CMakeFiles/rebuild_cache.dir
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/externals/SDL/CMakeFiles/SDL3-static.dir
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/externals/SDL/CMakeFiles/SDL3_test.dir
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/externals/SDL/CMakeFiles/edit_cache.dir
-/home/mohammed/Study/Semestre1/C/Sokoban/cmake-build-debug/externals/SDL/CMakeFiles/rebuild_cache.dir
