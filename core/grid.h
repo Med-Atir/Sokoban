@@ -13,4 +13,9 @@ typedef enum {
     RIGHT,
     DIR_NONE,
 }Directions;
+
+typedef struct {
+    int x;
+    int y;
+}Position;
 #endif _GRID_H_

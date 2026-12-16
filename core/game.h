@@ -6,11 +6,6 @@
 #define GAME_H
 #include "core/grid.h"
 
-typedef struct {
-    int x;
-    int y;
-}Position;
-
 typedef enum {
     PLAYING,
     PAUSE,

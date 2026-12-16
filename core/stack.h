@@ -6,17 +6,22 @@
 #define BFS_H
 #include "core/grid.h"
 
-typedef struct pilecellule {
-    Grid* grid;
-    char* chemin;
-    int profond;
-    struct pilecellule* suivant;
-}PileCellule;
+typedef struct mvtcellule {
+    Directions dir;
+    Position pos;
+    int pushed_box; // int here is BOOL, DO NOT GET CONFUSED
+    struct mvtcellule* suivant;
+}MvtCellule;
 
-typedef PileCellule* Pile;
+typedef struct {
+    MvtCellule* pile;
+    int taille;
+}filo;
 
-static Pile pile_init();
-static int pile_vide(Pile p);
+typedef filo* MvtPile;
+
+static mvt_Pile pile_init();
+static int pile_vide(mvt_Pile p);
 static int empiler();
 static void depiler();
 static void pile_destroy();
