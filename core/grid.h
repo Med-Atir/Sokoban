@@ -1,11 +1,9 @@
 
 
 
-#ifndef _GRID_H_
-#define _GRID_H_
+#ifndef GRID_H
+#define GRID_H
 
-typedef struct{
-}Grid;
 typedef enum {
     UP,
     DOWN,
@@ -14,8 +12,27 @@ typedef enum {
     DIR_NONE,
 }Directions;
 
+typedef enum {
+    WALL,
+    BOX,
+    PLAYER,
+    FLOOR,
+    TARGET,
+    BOX_TARGET,
+    PLAYER_TARGET
+}Cases;
+
 typedef struct {
-    int x;
-    int y;
+    int row;
+    int col;
 }Position;
-#endif _GRID_H_
+
+typedef struct{
+    int rows;
+    int cols;
+    int nb_targets;
+    int box_targets;
+    Cases** matrice;
+}Grid;
+
+#endif

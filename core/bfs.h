@@ -32,14 +32,14 @@ typedef struct visited {
     int max;
 }Visited;
 
-char* optimal(Grid* grid);// U : UP / D : DOWN / L : LEFT / R : RIGHT / N : NONE
+char* optimal(Grid* grid);// U : UP / D : DOWN / L : LEFT / R : RIGHT / NULL : NONE
 Directions hint(Grid* grid);
 
-static BfsFile bfs_init();
-static int bfs_vide(BfsFile f);
-static int enfiler(BfsFile f,Grid* grid,char* chemin,int profond);
-static void defiler(BfsFile f);
-static void bfs_destroy(BfsFile f);
+BfsFile bfs_init(void);
+int bfs_vide(BfsFile f);
+int enfiler(BfsFile f,Grid* grid,char* chemin,int profond);
+void defiler(BfsFile f);
+void bfs_destroy(BfsFile f);
 
 
 #endif

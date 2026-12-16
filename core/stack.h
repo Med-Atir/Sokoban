@@ -2,8 +2,8 @@
 // THIS FILE HAS BEEN CREATED AND WRITEN 100% BY HANDS BY : ATIR MOHAMMED
 //
 
-#ifndef BFS_H
-#define BFS_H
+#ifndef PILE_H
+#define PILE_H
 #include "core/grid.h"
 
 typedef struct mvtcellule {

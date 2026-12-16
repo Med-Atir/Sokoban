@@ -1,5 +1,5 @@
 #
-#THIS FILE HAS BEEN CREATED AND WRITEN 100% BY HANDS BY : ATIR MOHAMMED
+# THIS FILE HAS BEEN CREATED AND WRITTEN BY HANDS BY : ATIR MOHAMMED (THE WARNINGS ARE FROM GEMINI POUR GERER LES ERREURS)
 #
 
 cmake_minimum_required(VERSION 3.24)
@@ -18,24 +18,19 @@ if(UNIX AND NOT APPLE)
         message(WARNING
                 "\n[Sokoban] No Linux audio backend found! Sound will be muted.\n"
                 "Install headers first:\n"
-                "  - Fedora:        sudo dnf install pipewire-devel\n"
-                "  - Ubuntu/Debian/mint: sudo apt install libpipewire-0.3-dev\n"
+                "  - Fedora:              sudo dnf install pipewire-devel\n"
+                "  - Ubuntu/Debian/Mint:  sudo apt install libpipewire-0.3-dev\n"
         )
     endif()
     if(SDL_WAYLAND AND NOT SDL_WAYLAND_LIBDECOR)
         message(WARNING
                 "\n[Sokoban] libdecor-0 not found! Window title bars may be missing on GNOME/Wayland.\n"
                 "Install headers first:\n"
-                "  - Fedora:        sudo dnf install libdecor-devel\n"
-                "  - Ubuntu/Debian/Mint: sudo apt update && sudo apt install libpipewire-0.3-dev libdecor-0-dev\n"
+                "  - Fedora:              sudo dnf install libdecor-devel\n"
+                "  - Ubuntu/Debian/Mint:  sudo apt update && sudo apt install libpipewire-0.3-dev libdecor-0-dev\n"
         )
     endif()
 endif()
-
-find_package(Threads REQUIRED)
-add_library(sqlite3 STATIC externals/SqLite/sqlite3.c)
-target_include_directories(sqlite3 PUBLIC externals/SqLite)
-target_link_libraries(sqlite3 PUBLIC Threads::Threads ${CMAKE_DL_LIBS})
 
 add_executable(Sokoban
         main.c
@@ -49,7 +44,6 @@ add_executable(Sokoban
         ui/ui_board.c
         ui/ui_hud.c
         ui/ui_menus.c
-        ui/ui_editor.c
         ui/ui_audio.c
         core/grid.h
         core/rules.h
@@ -61,7 +55,6 @@ add_executable(Sokoban
         ui/ui_board.h
         ui/ui_hud.h
         ui/ui_menus.h
-        ui/ui_editor.h
         ui/ui_audio.h
 )
 
@@ -77,7 +70,6 @@ endif()
 
 target_link_libraries(Sokoban PRIVATE
         SDL3::SDL3
-        sqlite3
 )
 
 if(UNIX)

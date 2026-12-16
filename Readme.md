@@ -1,56 +1,54 @@
-# Sokoban — Jeu de Puzzle en C17, SDL3 & SQLite3
+# Sokoban — Jeu de Puzzle en C17 & SDL3
 
-Jeu de réflexion **Sokoban** développé en langage **C (norme C17)** avec interface graphique **SDL3**, chargement des cartes par **fichiers texte (`.txt`)** et persistance des données joueurs via **SQLite3**.
+Jeu de réflexion **Sokoban** développé en langage **C (norme C17)** avec interface graphique **SDL3**, chargement des cartes et persistance des records via **fichiers texte (`.txt`)**.
 
 ### Fonctionnalités principales du projet
 - **Gameplay complet :** Déplacements sur grille, poussée de caisses, détection de victoire, détection des blocages irréversibles (*deadlocks*) et réinitialisation rapide (*Reset*).
-- **Historique de coups :** Système **Undo / Redo** illimité ou avec quotas, basé sur une pile dynamique.
-- **Intelligence Artificielle (Solveur BFS) :** Calcul d'indice en cours de partie (*Hint*) et génération de la **solution optimale** (débloquée une fois le niveau gagné).
-- **Profils, Sauvegardes & Classements (SQLite3) :** Identification par Nom/Prénom, sauvegarde/reprise de partie en cours, tableau des meilleurs scores par niveau et lecteur pas-à-pas de **Replay**.
-- **Éditeur de niveaux & Personnalisation :** Création, validation et export de cartes personnalisées (`.txt`), effets sonores et changement de thèmes graphiques.
+- **Historique de coups :** Système **Undo / Redo** basé sur une pile dynamique (`MvtPile`).
+- **Solveur BFS :** Calcul d'indice en cours de partie (*Hint*) et génération de la **solution optimale** (débloquée une fois le niveau gagné).
+- **Niveaux, Records & Replay (`.txt`) :** Chargement des cartes depuis `assets/levels/`, sauvegarde des meilleurs scores par niveau et lecteur pas-à-pas de **Replay** via `data/scores.txt`.
+- **Audio & Interface SDL3 :** Rendu 2D centré avec mise à l'échelle automatique (thème unique), HUD en jeu (pas, poussées, chrono, quotas) et effets sonores.
 
 ---
 
 ## 1. Architecture et Arborescence du Dépôt
 
-Le projet est découpé en **3 couches indépendantes** (`core/`, `storage/`, `ui/`). Le membre responsable de chaque fichier est indiqué directement devant son nom :
+Le projet est découpé en **3 couches indépendantes** (`core/`, `storage/`, `ui/`). Le membre responsable de chaque fichier est indiqué devant son nom :
 
 ```text
 Sokoban/
-├── [Mohammed] CMakeLists.txt                # Configuration de compilation (C17 + SDL3 + SQLite3)
+├── [Mohammed] CMakeLists.txt                # Configuration de compilation (C17 + SDL3)
 ├── [Mohammed] main.c                        # Point d'entrée et boucle principale
 ├── externals/                               # Bibliothèques externes (DO NOT TOUCH)
-│   ├── SDL/                                 # Moteur graphique et événements SDL3
-│   └── SqLite/                              # Moteur de base de données SQLite3 (sqlite3.c / sqlite3.h)
-├── core/                                    # Moteur pur C — Zéro dépendance SDL3 / SQLite3
+│   └── SDL/                                 # Moteur graphique et événements SDL3
+├── core/                                    # Moteur pur C — Zéro dépendance SDL3
 │   ├── [Kholoud]  grid.h / grid.c           # Matrice du plateau, clonage et libération mémoire
-│   ├── [Kholoud]  rules.h / rules.c         # Règles de déplacement, victoire, deadlocks et validation
+│   ├── [Kholoud]  rules.h / rules.c         # Règles de déplacement, victoire et deadlocks
 │   ├── [Mohammed] stack.h / stack.c         # Pile dynamique (Undo / Redo / export des coups)
 │   ├── [Mohammed] bfs.h / bfs.c             # File dynamique et solveur BFS (Hint & Solution optimale)
 │   └── [Mohammed] game.h / game.c           # Orchestration globale de la partie (GameState)
-├── storage/                                 # Persistance SQLite3 & Fichiers — Zéro dépendance SDL3
-│   └── [Saousan]  storage.h / storage.c     # Base SQLite3 (profils, saves, scores) & cartes .txt
+├── storage/                                 # Persistance Fichiers (.txt) — Zéro dépendance SDL3
+│   └── [Saousan]  storage.h / storage.c     # Chargement des niveaux (.txt) & scores/replays
 ├── ui/                                      # Interface graphique et audio (SDL3)
-│   ├── [Douae]    assets.h / assets.c       # Chargement des textures, polices, sons et thèmes
-│   ├── [Douae]    ui_board.h / ui_board.c   # Affichage du plateau, animations et contrôles clavier
+│   ├── [Douae]    assets.h / assets.c       # Chargement des textures et polices (thème unique)
+│   ├── [Douae]    ui_board.h / ui_board.c   # Affichage du plateau et contrôles clavier
 │   ├── [Houssein] ui_hud.h / ui_hud.c       # Affichage en jeu (pas, poussées, chrono, quotas)
-│   ├── [Houssein] ui_menus.h / ui_menus.c   # Menus, saisie joueur, Top Scores et lecteur Replay
-│   ├── [Houssein] ui_editor.h / ui_editor.c # Interface de l'éditeur de niveaux
-│   └── [Houssein] ui_audio.h / ui_audio.c   # Gestion des effets sonores
+│   ├── [Houssein] ui_menus.h / ui_menus.c   # Menus, sélection de niveau, Scores et lecteur Replay
+│   └── [Houssein] ui_audio.h / ui_audio.c # Gestion des effets sonores
 ├── assets/                                  # Ressources statiques du jeu
-│   ├── [Kholoud & Saousan] levels/          # Cartes de niveaux (.txt)
-│   ├── [Douae]             img/             # Sprites et thèmes visuels
+│   ├── [Kholoud & Saousan] levels/          # Cartes de niveaux (level_01.txt, level_02.txt, ...)
+│   ├── [Douae]             img/             # Sprites du jeu
 │   ├── [Houssein]          fonts/           # Polices de caractères (.ttf)
 │   └── [Houssein]          sfx/             # Sons (.wav / .ogg)
 └── data/                                    # Données générées pendant le jeu
-    └── [Saousan]           sokoban.db       # Base de données SQLite3 (joueurs, sauvegardes, scores)
+    └── [Saousan]           scores.txt       # Meilleurs scores et séquences de replay par niveau
 ```
 
 ### Règles d'architecture à respecter impérativement
 1. **Découplage strict :** Aucun `#include <SDL3/...>` n'est autorisé dans `core/` ni dans `storage/`. Le moteur doit pouvoir compiler et se tester seul dans le terminal.
-2. **Encapsulation de SQLite3 :** Seul `storage/storage.c` inclut `"sqlite3.h"` et exécute des requêtes SQL. Les autres modules (`core/` et `ui/`) manipulent uniquement des structures C (`Profile`, `Saved`, `Score`) via les fonctions de `storage.h`.
-3. **Séparation lecture/écriture :** Les fichiers dans `ui/` lisent l'état du jeu (`const GameState*`) pour dessiner à l'écran et transmettent les actions au moteur ; ils ne modifient jamais directement la grille ni la base de données.
-4. **Cloisonnement des fichiers :** Chaque membre travaille uniquement dans les fichiers attribués à son rôle. Le dossier `externals/` ne doit jamais être modifié.
+2. **Encapsulation des fichiers :** Seul `storage/storage.c` manipule directement `fopen` / `fscanf` / `fprintf` pour les cartes et les records. Les autres modules passent uniquement par les fonctions de `storage.h`.
+3. **Séparation lecture/écriture :** Les fichiers dans `ui/` lisent l'état du jeu (`const GameState*`) pour dessiner à l'écran et transmettent les actions au moteur ; ils ne modifient jamais directement la grille ni `data/scores.txt`.
+4. **Cloisonnement des fichiers :** Chaque membre travaille uniquement dans les fichiers attribués à son rôle. Le dossier `externals/SDL/` ne doit jamais être modifié.
 
 ---
 
@@ -58,76 +56,75 @@ Sokoban/
 
 ### Mohammed : Noyau du jeu, Structures dynamiques & Solveur (`core/` & racine)
 - **Fichiers :** `game.h/.c`, `stack.h/.c`, `bfs.h/.c`, `main.c`, `CMakeLists.txt`
-- **Parties de la conception :**
+- **Responsabilités :**
     - Structure centrale **`GameState`**, gestion des états de partie (**`GameStatus`** : en cours, pause, victoire, blocage), chronomètre, progression entre niveaux et boucle principale (`main.c`).
-    - Pile dynamique **`MvtPile`** (`MvtCellule`) et mécanisme complet **Undo / Redo** avec gestion des quotas et conversion de l'historique en chaîne de coups (`to_string`).
-    - File dynamique **`BfsFile`** (`BfsCellule`), gestion des états déjà visités et algorithme de parcours en largeur (**BFS**) pour le calcul d'indice (*Hint*) et du chemin optimal.
-    - Centralisation des en-têtes (`.h`), configuration de la compilation commune (`CMakeLists.txt` liant SDL3 et SQLite3) et vérification mémoire (Valgrind / ASan).
+    - Pile dynamique **`MvtPile`** (`MvtCellule`), mécanisme complet **Undo / Redo** avec gestion des quotas et export de l'historique en chaîne de coups (`stack_to_string`).
+    - File dynamique **`BfsFile`** (`BfsCellule`), table des états visités (`Visited`) et solveur **BFS** pour le calcul d'indice (*Hint*) et de la solution optimale (`bfs_solve`, `get_hint`).
+    - Configuration de la compilation commune (`CMakeLists.txt` liant uniquement SDL3) et vérification mémoire (Valgrind / ASan).
 
 ### Kholoud : Moteur de grille & Règles du jeu (`core/`)
 - **Fichiers :** `grid.h/.c`, `rules.h/.c`
-- **Parties de la conception :**
-    - Allocation dynamique, clonage (`grid_clone`) et libération mémoire de la matrice **`Grid`** (`Cases**`), ainsi que gestion de **`Position`** et **`Directions`**.
-    - Règles de déplacement et de collision (murs, poussée d'une seule caisse, transitions d'états superposés `PLAYER_ON_TARGET` et `BOX_ON_TARGET`, exécution d'une séquence de mouvements).
-    - Détection de victoire (`grid_won`), détection des situations de blocage irréversible (`grid_lost` / *deadlocks*), réinitialisation d'un niveau (*Reset*) et validation structurelle des grilles issues de l'éditeur.
+- **Responsabilités :**
+    - Allocation dynamique, clonage (`grid_clone`) et libération mémoire (`grid_free`) de la matrice **`Grid`** (`Cases**`), ainsi que gestion de **`Position`** et **`Directions`**.
+    - Règles de déplacement et de collision (`rules_move`) : murs, poussée d'une seule caisse, transitions `PLAYER_ON_TARGET` / `BOX_ON_TARGET`, et exécution d'une séquence de mouvements (`rules_apply_sequence`).
+    - Détection de victoire (`grid_won`) et des blocages irréversibles (`grid_lost` / *deadlocks*).
 
-### Saousan : Base de données SQLite3, Niveaux & Classements (`storage/`)
+### Saousan : Chargement des niveaux & Scores/Replays `.txt` (`storage/`)
 - **Fichiers :** `storage.h/.c`
-- **Parties de la conception :**
-    - Initialisation, création automatique des tables et fermeture propre de la base **SQLite3** (`data/sokoban.db`) à l'aide de requêtes préparées (`sqlite3_prepare_v2`).
-    - Gestion de la table **`Profile`** (identification par nom et prénom) et de la table **`Saved`** (sauvegarde/reprise d'une partie en cours avec sérialisation `grid_state`).
-    - Gestion de la table **`Score`** : enregistrement, mise à jour si le record est battu, classement trié par niveau (`ORDER BY best_steps ASC, best_time ASC`), suivi des niveaux terminés (pour débloquer la solution optimale) et stockage de `replay_moves`.
-    - Scan du dossier `assets/levels/` (niveaux de base et personnalisés), chargement des cartes (`.txt`) et export des niveaux créés depuis l'éditeur vers de nouveaux fichiers `.txt`.
+- **Responsabilités :**
+    - Comptage (`storage_count_levels`) et chargement (`storage_load_level`) des cartes séquentielles `assets/levels/level_01.txt`, `level_02.txt`, ... vers une `Grid*` (utilisant uniquement le C standard `<stdio.h>` pour rester compatible Linux et Windows).
+    - Lecture (`storage_load_score`) et sauvegarde/mise à jour (`storage_save_score`) des meilleurs scores et de la chaîne `replay_moves` dans `data/scores.txt` (permet aussi de savoir si un niveau est déjà terminé pour débloquer la solution optimale).
+    - Libération mémoire de `replay_moves` (`storage_free_score`).
 
-### Douae : Interface graphique — Plateau, Animations & Contrôles en jeu (`ui/`)
+### Douae : Interface graphique — Plateau & Contrôles clavier (`ui/`)
 - **Fichiers :** `ui_board.h/.c`, `assets.h/.c`
-- **Parties de la conception :**
-    - Initialisation de la fenêtre et du moteur de rendu **SDL3**, et gestion des ressources graphiques (textures des murs, sols, cibles, caisses, joueur et thèmes visuels).
+- **Responsabilités :**
+    - Initialisation de la fenêtre et du moteur de rendu **SDL3**, et chargement des ressources (sprites du thème unique et polices).
     - Mise à l'échelle et centrage automatique de la **`Grid`** à l'écran quelle que soit la taille du niveau (y compris lors du redimensionnement de la fenêtre).
-    - Rendu du plateau, orientation du sprite joueur selon **`Directions`**, affichage visuel de l'indice (*Hint*) et animations fluides de déplacement entre deux cases.
-    - Capture des contrôles clavier en jeu (déplacements, raccourcis Undo, Redo, Reset, Hint, Pause) traduits vers le moteur.
+    - Rendu instantané case par case du plateau, orientation du sprite joueur selon **`Directions`** et affichage visuel de l'indice (*Hint*).
+    - Capture des contrôles clavier en jeu (déplacements, Undo, Redo, Reset, Hint, Pause) transmis au moteur.
 
-### Houssein : Interface graphique — Menus, HUD, Audio & Éditeur (`ui/`)
-- **Fichiers :** `ui_menus.h/.c`, `ui_hud.h/.c`, `ui_editor.h/.c`, `ui_audio.h/.c`
-- **Parties de la conception :**
-    - Rendu de texte (**SDL3_ttf** / SDL3) et affichage du **HUD en jeu** (compteurs de pas et poussées, chronomètre, quotas d'Undos et Hints restants).
-    - Écrans de navigation et gestion des événements souris/saisie : formulaire Nom/Prénom au démarrage, sélection de niveau, sélecteur de thème, écran d'aide/commandes, menu Pause, écran de Victoire et tableau des Top Scores.
+### Houssein : Interface graphique — Menus, HUD, Replay & Audio (`ui/`)
+- **Fichiers :** `ui_menus.h/.c`, `ui_hud.h/.c`, `ui_audio.h/.c`
+- **Responsabilités :**
+    - Affichage du **HUD en jeu** (pas, poussées, chronomètre, quotas d'Undos et Hints restants).
+    - Écrans de navigation : menu principal, sélection de niveau, écran d'aide/commandes, menu Pause, écran de Victoire et tableau des meilleurs scores par niveau.
     - Lecteur pas-à-pas (lecture, pause, vitesse) pour visualiser le **Replay** d'un record et la **Solution optimale** après victoire.
-    - Intégration des effets sonores (pas, poussée, victoire) et interface graphique complète de l'**Éditeur de niveaux** (palette d'éléments, choix des dimensions, test et sauvegarde).
+    - Chargement et lecture des effets sonores (pas, poussée, victoire).
 
 ---
 
-## 2.5 Répartition des Types (`struct` et `enum` du Diagramme de Classes)
+## 3. Répartition des Types (`struct` et `enum`)
 
-**Règle d'or — Définition unique :** Chaque `struct` et chaque `enum` du projet n'est défini **qu'une seule fois**, dans le fichier `.h` de son propriétaire indiqué ci-dessous. Les autres membres utilisent ces types uniquement en incluant le `.h` correspondant, **sans jamais les redéfinir**.
+**Règle d'or — Définition unique :** Chaque `struct` et chaque `enum` n'est défini **qu'une seule fois**, dans le fichier `.h` de son propriétaire. Les autres modules incluent ce `.h` sans jamais redéfinir le type.
 
-| Responsable | Fichier de définition | Type | Nature | Champs / Valeurs principaux |
+| Responsable | Fichier | Type | Nature | Champs / Valeurs |
 | :--- | :--- | :--- | :--- | :--- |
 | **Kholoud** | `core/grid.h` | `Cases` | `enum` | `WALL`, `PLAYER`, `FLOOR`, `BOX`, `TARGET`, `PLAYER_ON_TARGET`, `BOX_ON_TARGET` |
-| **Kholoud** | `core/grid.h` | `Directions` | `enum` | `UP`, `DOWN`, `LEFT`, `RIGHT` *(+ `DIR_NONE` conseillé pour l'absence d'indice)* |
+| **Kholoud** | `core/grid.h` | `Directions` | `enum` | `UP`, `DOWN`, `LEFT`, `RIGHT`, `DIR_NONE` |
 | **Kholoud** | `core/grid.h` | `Position` | `struct` | `row`, `col` |
-| **Kholoud** | `core/grid.h` | `Grid` | `struct` | `rows`, `cols`, `nb_targets`, `box_on_targets`, matrice `Cases**` |
-| **Mohammed** | `core/stack.h` | `MvtCellule` | `struct` | `dir` (`Directions`), `pos` (`Position`), `pushed_box` (`bool`), `suivant` |
+| **Kholoud** | `core/grid.h` | `Grid` | `struct` | `rows`, `cols`, `nb_targets`, `box_on_targets`, `Cases** cells` |
+| **Mohammed** | `core/stack.h` | `MvtCellule` | `struct` | `dir`, `pos`, `pushed_box`, `suivant` |
 | **Mohammed** | `core/stack.h` | `MvtPile` | `struct` | `taille`, pointeur vers le sommet (`MvtCellule*`) |
-| **Mohammed** | `core/bfs.h` | `BfsCellule` | `struct` | `grid` (`Grid*`), `pos`/`dir`, `chemin` (`char*`), `profond`, `suivant` |
-| **Mohammed** | `core/bfs.h` | `BfsFile` | `struct` | `taille`, `head` (`BfsCellule*`), `tail` (`BfsCellule*`) |
+| **Mohammed** | `core/bfs.h` | `BfsCellule` | `struct` | `grid`, `chemin`, `profond`, `suivant` |
+| **Mohammed** | `core/bfs.h` | `BfsFile` | `typedef` | pointeur vers `fifo` (`taille`, `head`, `tail`) |
+| **Mohammed** | `core/bfs.h` | `VisitedCel` / `Visited` | `struct` | table de hachage interne au solveur BFS (`tab`, `nb`, `max`) |
 | **Mohammed** | `core/game.h` | `GameStatus` | `enum` | `PLAYING`, `PAUSE`, `WON`, `LOST` |
-| **Mohammed** | `core/game.h` | `GameState` | `struct` | `level`, `time`, `undo_remaining`, `hint_remaining`, `steps`, `pushes`, `profile_id`, `grid`, `player_pos`, `player_dir`, `status`, piles Undo/Redo |
-| **Saousan** | `storage/storage.h` | `Profile` | `struct` | `id`, `nom`, `prenom` *(ou `username`)*, `created_at` |
-| **Saousan** | `storage/storage.h` | `Saved` | `struct` | `profile_id`, `level_id`, `grid_state`, `steps`, `pushes`, `time`, `hint_remaining`, `undo_remaining` |
-| **Saousan** | `storage/storage.h` | `Score` | `struct` | `id`, `profile_id`, `level_id`, `best_steps`, `best_pushes`, `best_time`, `replay_moves` |
-| **Douae** | `ui/assets.h` | *Types UI internes* | `struct` | Structures purement graphiques SDL3 (`Assets`, `Theme`, textures) — réutilise `Grid`, `Directions`, `GameState` |
-| **Houssein** | `ui/ui_*.h` | *Types UI internes* | `struct` | Structures d'écrans/audio/éditeur (`EditorState`, `AudioBank`) — réutilise `GameState`, `Profile`, `Saved`, `Score` |
+| **Mohammed** | `core/game.h` | `GameState` | `struct` | `level`, `time`, `undo_remaining`, `hint_remaining`, `steps`, `pushes`, `grid`, `player_pos`, `player_dir`, `hint_dir`, `status`, piles Undo/Redo |
+| **Saousan** | `storage/storage.h` | `Score` | `struct` | `level_id` (`int`), `best_steps` (`int`), `best_pushes` (`int`), `best_time` (`double`), `replay_moves` (`char*`) |
+| **Douae** | `ui/assets.h` | *Types UI internes* | `struct` | Textures et polices SDL3 (`Assets`) — réutilise `Grid`, `Directions`, `GameState` |
+| **Houssein** | `ui/ui_audio.h` | *Types UI internes* | `struct` | Sons SDL3 (`AudioBank`) — réutilise `GameState`, `Score` |
 
 ### Ordre de création des fichiers `.h` (pour débloquer tout le monde)
-1. **Kholoud** pose `core/grid.h` en premier (`Cases`, `Directions`, `Position`, `Grid`), car tous les autres modules en dépendent.
-2. **Mohammed** (`stack.h`, `bfs.h`, `game.h`) et **Saousan** (`storage.h`) posent leurs structures immédiatement après en incluant `"core/grid.h"`.
+1. **Kholoud** pousse `core/grid.h` (et les stubs `grid.c` / `rules.c`) en premier.
+2. **Mohammed** (`stack.h`, `bfs.h`, `game.h`) et **Saousan** (`storage.h`) poussent leurs `.h` et stubs immédiatement après.
 3. **Douae** et **Houssein** incluent `"core/game.h"` et `"storage/storage.h"` pour brancher l'interface SDL3.
 
-## 3. Communication entre les Modules (Appels de fonctions & `#include`)
+---
 
-### Comment inclure les fichiers des autres membres
-Le fichier `CMakeLists.txt` configure la racine `Sokoban/` comme dossier d'inclusion global. **Tous les `#include` vers un autre module doivent partir de la racine du projet**, jamais avec `../` :
+## 4. Communication entre les Modules (`#include` & appels)
+
+Le fichier `CMakeLists.txt` configure la racine `Sokoban/` comme dossier d'inclusion global. **Tous les `#include` vers un autre module partent de la racine**, jamais avec `../` :
 
 ```c
 #include "core/grid.h"
@@ -138,137 +135,70 @@ Le fichier `CMakeLists.txt` configure la racine `Sokoban/` comme dossier d'inclu
 ```
 
 **Sens autorisé des dépendances :**
-`ui/` $\rightarrow$ peut appeler `core/` et `storage/` | `storage/` $\rightarrow$ peut appeler `core/` (et `sqlite3.h`) | `core/` $\rightarrow$ **n'appelle jamais** `ui/` ni `sqlite3.h`.
-
----
-
-### Qui appelle quoi (Interactions entre les 5 rôles)
+`ui/` → peut appeler `core/` et `storage/` | `storage/` → peut appeler `core/` | `core/` → **n'appelle jamais** `ui/`.
 
 - **Mohammed (`game.c`, `bfs.c`, `main.c`) appelle :**
-    - **Vers Kholoud (`#include "core/grid.h"`, `"core/rules.h"`) :**
-        - Dans `bfs.c` : appelle `grid_clone()` pour dupliquer un état sans modifier la partie en cours, `rules_move()` pour tester les 4 directions, `grid_won()` pour détecter la solution, `grid_lost()` pour éliminer les impasses, et `grid_free()` pour libérer les états explorés.
-        - Dans `game.c` : appelle `rules_move()`, `rules_apply_sequence()` (Redo / Replay), `grid_won()`, `grid_lost()` et `grid_free()`.
-    - **Vers Saousan (`#include "storage/storage.h"`) :**
-        - Dans `main.c` : appelle `storage_init_db("data/sokoban.db")` au lancement et `storage_close_db()` à la fermeture.
-        - Dans `game.c` : appelle `storage_load_level()` au démarrage/reset d'un niveau, `storage_save_game()` / `storage_load_game()` pour la sauvegarde en cours dans SQLite3, et `storage_update_score()` lors d'une victoire (en lui transmettant `replay_moves` généré par `stack_to_string()`).
-    - **Vers Douae & Houssein (`#include "ui/..."`) :**
-        - Dans `main.c` : appelle `assets_init()` / `assets_free()`, puis délègue l'affichage et les événements à `ui_board_*`, `ui_hud_*`, `ui_menus_*` et `ui_editor_*` selon l'écran actif.
+    - **Vers Kholoud (`core/grid.h`, `core/rules.h`) :** `grid_clone()`, `rules_move()`, `rules_apply_sequence()`, `grid_won()`, `grid_lost()`, `grid_free()`.
+    - **Vers Saousan (`storage/storage.h`) :** `storage_count_levels()`, `storage_load_level()`, `storage_load_score()`, `storage_save_score()`, `storage_free_score()`.
+    - **Vers Douae & Houssein (`ui/...`) :** `assets_init()`, `assets_free()`, `ui_board_*`, `ui_hud_*`, `ui_menus_*`, `ui_audio_*`.
 
 - **Kholoud (`grid.c`, `rules.c`) appelle :**
-    - **Aucun fichier d'un autre rôle.** C'est le socle indépendant du projet (uniquement C standard `<stdlib.h>`, `<stdbool.h>`). Tous les autres rôles utilisent ses types (`Grid`, `Cases`, `Position`, `Directions`) et ses fonctions.
+    - **Aucun module externe** (C standard uniquement : `<stdlib.h>`, `<stdbool.h>`).
 
 - **Saousan (`storage.c`) appelle :**
-    - **Vers SQLite3 (`#include "sqlite3.h"`) :**
-        - Ouvre la connexion, exécute les requêtes `CREATE TABLE IF NOT EXISTS`, `SELECT`, `INSERT` et `UPDATE` via des requêtes préparées (`sqlite3_prepare_v2`, `sqlite3_bind_*`, `sqlite3_step`, `sqlite3_finalize`).
-    - **Vers Kholoud (`#include "core/grid.h"`) :**
-        - Appelle `grid_create(rows, cols)` lors du chargement d'un fichier niveau `.txt` ou d'une sauvegarde SQLite3, remplit les cases `Cases`, lit les dimensions et cases d'un `const Grid*` pour sérialiser `grid_state` ou exporter un niveau, et appelle `grid_free()` en cas d'erreur.
+    - **Vers Kholoud (`core/grid.h`) :** `grid_create(rows, cols)` lors du chargement d'un `.txt`, et `grid_free()` en cas d'erreur.
 
 - **Douae (`ui_board.c`, `assets.c`) appelle :**
-    - **Vers Mohammed (`#include "core/game.h"`) :**
-        - Lit `const GameState*` (`grid`, `player_dir`, `hint_dir`, `status`) pour dessiner le plateau et l'indice.
-        - Traduit les touches clavier en appels directs vers le moteur : `game_move()`, `game_undo()`, `game_redo()`, `game_reset()` et `game_request_hint()`.
-    - **Vers Kholoud (`#include "core/grid.h"`) :**
-        - Lit `grid->rows`, `grid->cols` et les cases pour calculer l'échelle d'affichage, centrer la carte et animer les déplacements entre deux `Position`.
-    - **Vers Houssein (`#include "ui/ui_audio.h"`) :**
-        - Appelle `ui_audio_play()` (bruit de pas ou de poussée) juste après un `game_move()` réussi.
+    - **Vers Mohammed (`core/game.h`) :** lit `const GameState*` ; appelle `game_move()`, `game_undo()`, `game_redo()`, `game_reset()`, `game_request_hint()`.
+    - **Vers Kholoud (`core/grid.h`) :** lit `grid->rows`, `grid->cols` et les cases pour centrer et dessiner le plateau.
+    - **Vers Houssein (`ui/ui_audio.h`) :** appelle `ui_audio_play()` après un `game_move()` réussi.
 
-- **Houssein (`ui_menus.c`, `ui_hud.c`, `ui_editor.c`, `ui_audio.c`) appelle :**
-    - **Vers Mohammed (`#include "core/game.h"`) :**
-        - Dans `ui_hud.c` : lit `const GameState*` (`steps`, `pushes`, `elapsed_time`, `undo_remaining`, `hint_remaining`).
-        - Dans `ui_menus.c` : appelle `game_start_level()`, `game_resume_saved()`, `game_get_optimal_solution()` (après victoire) et `game_step_replay()` pour animer les replays.
-    - **Vers Kholoud (`#include "core/grid.h"`, `"core/rules.h"`) :**
-        - Dans `ui_editor.c` : appelle `grid_create()` pour initialiser une grille vierge, `rules_validate_grid()` avant d'autoriser la sauvegarde, et `grid_free()` à la fermeture de l'éditeur.
-    - **Vers Saousan (`#include "storage/storage.h"`) :**
-        - Dans `ui_menus.c` : appelle `storage_load_or_create_profile()`, `storage_list_levels()`, `storage_is_level_completed()` et `storage_get_top_scores()`.
-        - Dans `ui_editor.c` : appelle `storage_save_custom_level()` pour enregistrer une carte créée dans `assets/levels/`.
-    - **Vers Douae (`#include "ui/assets.h"`, `"ui/ui_board.h"`) :**
-        - Utilise les polices/textures chargées par `assets.h` et appelle `ui_board_render()` pour afficher l'aperçu dans l'éditeur et le lecteur de replay.
-
-### Méthode pour travailler en parallèle sans se bloquer
-Chaque membre écrit et pousse en premier **ses prototypes dans ses fichiers `.h`** accompagnés de fonctions vides (*stubs*) dans ses `.c`. Ainsi, dès le début, chacun peut inclure les `.h` des autres et compiler tout le projet sans attendre que l'implémentation interne des autres rôles soit terminée.
+- **Houssein (`ui_menus.c`, `ui_hud.c`, `ui_audio.c`) appelle :**
+    - **Vers Mohammed (`core/game.h`) :** lit `const GameState*` dans `ui_hud.c` ; appelle `game_start_level()`, `game_get_optimal_solution()` et `game_step_replay()` dans `ui_menus.c`.
+    - **Vers Saousan (`storage/storage.h`) :** appelle `storage_count_levels()`, `storage_load_score()` et `storage_free_score()`.
+    - **Vers Douae (`ui/assets.h`, `ui/ui_board.h`) :** utilise les polices/textures de `assets.h` et `ui_board_render()` pour le lecteur de Replay / Solution optimale.
 
 ---
 
-## 4. Format des Données (Fichiers Niveaux & Base SQLite3)
+## 5. Format des Données (`.txt`)
 
-### 1. Cartes de niveaux (`assets/levels/level_01.txt`)
-Représentation standard ASCII : `#` (Mur), `@` (Joueur), `$` (Caisse), `.` (Cible), `*` (Caisse sur cible), `+` (Joueur sur cible), `' '` (Sol).
+### 1. Cartes de niveaux (`assets/levels/level_01.txt`, `level_02.txt`, ...)
+Représentation ASCII standard : `#` (Mur), `@` (Joueur), `$` (Caisse), `.` (Cible), `*` (Caisse sur cible), `+` (Joueur sur cible), `' '` (Sol).
 
-### 2. Base de données SQLite3 (`data/sokoban.db`)
-Créée automatiquement au démarrage par `storage_init_db()` avec 3 tables :
+### 2. Convention des directions (`chemin` & `replay_moves`)
+`'U'` (`UP`), `'D'` (`DOWN`), `'L'` (`LEFT`), `'R'` (`RIGHT`). La valeur `DIR_NONE` (représentée par `'N'` uniquement dans une conversion enum ↔ char) ne doit jamais être insérée dans une séquence de coups.
 
-```sql
-CREATE TABLE IF NOT EXISTS Profile (
-    id         INTEGER PRIMARY KEY AUTOINCREMENT,
-    nom        TEXT NOT NULL,
-    prenom     TEXT NOT NULL,
-    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(nom, prenom)
-);
-
-CREATE TABLE IF NOT EXISTS Saved (
-    profile_id     INTEGER PRIMARY KEY,
-    level_id       INTEGER NOT NULL,
-    grid_state     TEXT NOT NULL,
-    steps          INTEGER NOT NULL,
-    pushes         INTEGER NOT NULL,
-    elapsed_time   INTEGER NOT NULL,
-    undo_remaining INTEGER NOT NULL,
-    hint_remaining INTEGER NOT NULL,
-    FOREIGN KEY (profile_id) REFERENCES Profile(id)
-);
-
-CREATE TABLE IF NOT EXISTS Score (
-    profile_id   INTEGER NOT NULL,
-    level_id     INTEGER NOT NULL,
-    best_steps   INTEGER NOT NULL,
-    best_pushes  INTEGER NOT NULL,
-    best_time    INTEGER NOT NULL,
-    replay_moves TEXT NOT NULL,
-    PRIMARY KEY (profile_id, level_id),
-    FOREIGN KEY (profile_id) REFERENCES Profile(id)
-);
+### 3. Fichier des records et replays (`data/scores.txt`)
+Une ligne par niveau résolu, champs séparés par un espace :
+```text
+1 24 6 12.50 UURRDDLLUR
+2 41 11 28.10 RRDLLUURDD
 ```
+*(Champs : `level_id`, `best_steps`, `best_pushes`, `best_time`, `replay_moves`.)*
 
 ---
 
-## 5. Workflow Git (Travail sur la branche `working`)
+## 6. Workflow Git (branche `working`)
 
-La branche `master` est réservée aux versions stables et validées. **Tout le développement de l'équipe se fait uniquement sur la branche `working`.**
+La branche `master` est réservée aux versions stables et validées. **Tout le développement se fait sur la branche `working`.**
 
-### 1. Installation initiale (ONLY ONE TIME, ALL OF YOU SKIP THIS IF YOU'VE ALREADY DONE IT ONE AND ONLY ONE TIME)
+### 1. Installation initiale (une seule fois)
 ```bash
 git clone [https://github.com/Med-Atir/Sokoban.git](https://github.com/Med-Atir/Sokoban.git)
 cd Sokoban
 git checkout working
 ```
-*(Vérifiez avec `git branch` que `* working` est bien sélectionné.)*
+*(Vérifiez avec `git branch` que `* working` est sélectionné.)*
 
-### 2. Avant chaque session de travail (EVERYTIME YOU WANT TO CODE, EVEN IF YOU CLOSED YOUR WORK FOR A SHORT TIME MAKE SURE YOU REDO IT AFTER YOUR CAME BACK)
-Récupérez toujours les dernières modifications de l'équipe avant de coder :
+### 2. Avant chaque session de travail
 ```bash
 git pull origin working
 ```
 
-### 3. Envoyer votre travail (EVERYTIME BEFORE CLOSING WORK MAKE SURE YOU PUSH IT SO OTHERS CAN ACCES IT)
-Ajoutez **uniquement** les fichiers de votre rôle, faites un commit clair et poussez sur `working` :
+### 3. Envoyer votre travail
 ```bash
 git add chemin/vers/votre_fichier.c chemin/vers/votre_fichier.h
 git commit -m "feat(role): description courte de la fonctionnalité"
 git push origin working
 ```
-*(Si `git push` est refusé parce qu'un membre vient de pousser juste avant vous, exécutez `git pull --rebase origin working` puis `git push origin working`.)*
-
----
-
-## 6. Compilation du Projet (IF YOU WANT TO TEST THINGS, MAKE SURE YOU TEST THING TIME TO TIME)
-
-Depuis la racine du dossier `Sokoban/` :
-
-```bash
-cmake -B build
-cmake --build build
-./build/Sokoban
-```
-
-*(Pensez à compiler régulièrement pour vérifier qu'il n'y a aucun warning ni erreur d'édition de liens entre les modules.)*
+*(En cas de refus parce qu'un membre vient de pousser juste avant vous : `git pull --rebase origin working` puis `git push origin working`.)*
