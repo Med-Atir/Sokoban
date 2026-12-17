@@ -18,13 +18,14 @@ typedef struct {
     int taille;
 }filo;
 
-typedef filo* MvtPile;
+typedef filo* Pile;
 
-static mvt_Pile pile_init();
-static int pile_vide(mvt_Pile p);
-static int empiler();
-static void depiler();
-static void pile_destroy();
-
+Pile pile_init(void);
+int pile_vide(Pile p);
+int empiler(Pile p,Directions dir,Position pos,int pu_box);
+void depiler(Pile p);
+void pile_destroy(Pile p);
+void pile_clear(Pile p);
+char* to_string(Pile p);
 
 #endif
