@@ -26,12 +26,18 @@ typedef struct {
     GameStatus status;
     Pile redo_pile;
     Pile undo_pile;
+    Directions player_dir;
+    Directions hint_dir;
 }Game_State;
 
 Game_State* game_init(int level);
 int game_move(Game_State* game,Directions dir);
 int game_undo(Game_State* game);
 int game_redo(Game_State* game);
+void game_time_update(Game_State* game,double dt);
+char* game_get_optimal_chemin(const Game_State* game);
+int game_step_play(Game_State* state, const char* moves, int step_idx);
+int game_best_save(const Game_State* game);
 Directions game_hint(Game_State* game);
 int game_reset(Game_State* game);
 void game_pause(Game_State* game);

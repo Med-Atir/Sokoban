@@ -38,5 +38,7 @@ typedef struct{
 Grid* grid_init(int rows,int cols);
 Grid* grid_clone(const Grid*);
 void grid_free(Grid*);
+Position grid_find_player(const Grid*);
+Cases grid_get_case(const Grid*,Position p);
 
 #endif
