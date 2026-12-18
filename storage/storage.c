@@ -4,25 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* Libérer une grille créée dans storage_load_level */
-static void storage_free_grid(Grid *grid)
-{
-    int i;
-
-    if (grid == NULL)
-        return;
-
-    if (grid->matrice != NULL)
-    {
-        for (i = 0; i < grid->rows; i++)
-            free(grid->matrice[i]);
-
-        free(grid->matrice);
-    }
-
-    free(grid);
-}
-
 /* Compter les niveaux disponibles */
 int storage_count_levels(void)
 {
@@ -96,8 +77,8 @@ Grid *storage_load_level(int level_id)
 
     rewind(file);
 
-    /* Créer la grille */
-    grid = malloc(sizeof(Grid));
+    /* Créer la grille avec la fonction de Kholoud */
+    grid = grid_init(rows, cols);
 
     if (grid == NULL)
     {
@@ -105,34 +86,16 @@ Grid *storage_load_level(int level_id)
         return NULL;
     }
 
-    grid->rows = rows;
-    grid->cols = cols;
     grid->nb_targets = 0;
     grid->box_targets = 0;
 
-    grid->matrice = malloc(rows * sizeof(Cases *));
-
-    if (grid->matrice == NULL)
-    {
-        free(grid);
-        fclose(file);
-        return NULL;
-    }
-
+    /* Initialiser toutes les cases comme sol */
     for (i = 0; i < rows; i++)
     {
-        grid->matrice[i] = malloc(cols * sizeof(Cases));
-
-        if (grid->matrice[i] == NULL)
-        {
-            grid->rows = i;
-            storage_free_grid(grid);
-            fclose(file);
-            return NULL;
-        }
-
         for (j = 0; j < cols; j++)
+        {
             grid->matrice[i][j] = FLOOR;
+        }
     }
 
     /* Deuxième lecture : remplir la matrice */
@@ -140,7 +103,7 @@ Grid *storage_load_level(int level_id)
     {
         if (fgets(line, sizeof(line), file) == NULL)
         {
-            storage_free_grid(grid);
+            grid_free(grid);
             fclose(file);
             return NULL;
         }
@@ -191,7 +154,7 @@ Grid *storage_load_level(int level_id)
                     break;
 
                 default:
-                    storage_free_grid(grid);
+                    grid_free(grid);
                     fclose(file);
                     return NULL;
             }
@@ -210,7 +173,7 @@ int storage_load_score(int level_id, Score *score)
     double time;
     char replay[1024];
 
-    if (score == NULL)
+    if (score == NULL || level_id <= 0)
         return 0;
 
     score->level_id = level_id;
