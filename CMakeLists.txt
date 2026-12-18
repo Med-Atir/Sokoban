@@ -13,6 +13,7 @@ set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TESTS OFF CACHE BOOL "" FORCE)
 add_subdirectory(externals/SDL)
+
 if(UNIX AND NOT APPLE)
     if(NOT SDL_PIPEWIRE AND NOT SDL_PULSEAUDIO AND NOT SDL_ALSA)
         message(WARNING
@@ -31,6 +32,11 @@ if(UNIX AND NOT APPLE)
         )
     endif()
 endif()
+
+set(BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+set(SDLTTF_SAMPLES OFF CACHE BOOL "" FORCE)
+set(SDLTTF_VENDORED ON CACHE BOOL "" FORCE)
+add_subdirectory(externals/SDL_ttf)
 
 add_executable(Sokoban
         main.c
@@ -70,6 +76,7 @@ endif()
 
 target_link_libraries(Sokoban PRIVATE
         SDL3::SDL3
+        SDL3_ttf::SDL3_ttf
 )
 
 if(UNIX)
