@@ -7,6 +7,29 @@
 #include <stddef.h>
 #include <stdlib.h>
 
+static Directions dir_reverse(Directions dir) {
+    Directions rev = DIR_NONE;
+    if (dir == LEFT)
+        rev = RIGHT;
+    else if (dir == RIGHT)
+        rev = LEFT;
+    else if (dir == UP)
+        rev = DOWN;
+    else if (dir == DOWN)
+        rev = UP;
+   return rev;
+}
+static Position one_step(Position pos,Directions dir) {
+    if (dir == LEFT)
+        pos.col--;
+    else if (dir == RIGHT)
+        pos.col++;
+    else if (dir == UP)
+        pos.row--;
+    else if (dir == DOWN)
+        pos.row++;
+    return pos;
+}
 Game_State* game_init(int level) {
     Game_State* game = (Game_State*)malloc(sizeof(Game_State));
     if (game != NULL) {
@@ -55,7 +78,44 @@ int game_move(Game_State* game,Directions dir) {
     return 1;
 }
 int game_undo(Game_State* game) {
+    if (game == NULL || game->status != PLAYING || pile_vide(game->undo_pile)) {
+        return 0;
+    }
+    Position old = game->undo_pile->pile->pos;
+    Position current = game->player_position;
+    Position box;
+    box.row = -1;
+    box.col = -1;
+    game->steps--;
+    if (game->grid->matrice[old.row][old.col] == FLOOR)
+        game->grid->matrice[old.row][old.col] == PLAYER;
+    else if (game->grid->matrice[old.row][old.col] == TARGET)
+        game->grid->matrice[old.row][old.col] == PLAYER_TARGET;
 
+    if (game->undo_pile->pile->pushed_box == 0) {
+        if (game->grid->matrice[current.row][current.col] == PLAYER_TARGET)
+            game->grid->matrice[current.row][current.col] == TARGET;
+        else if (game->grid->matrice[current.row][current.col] == PLAYER)
+            game->grid->matrice[current.row][current.col] == FLOOR;
+    }
+    else if (game->undo_pile->pile->pushed_box == 1) {
+        box = one_step(current,game->undo_pile->pile->dir);
+        game->pushes--;
+        if (game->grid->matrice[current.row][current.col] == PLAYER_TARGET) {
+            game->grid->matrice[current.row][current.col] == BOX_TARGET;
+            game->grid->box_targets++;
+        }
+        else if (game->grid->matrice[current.row][current.col] == PLAYER)
+            game->grid->matrice[current.row][current.col] == BOX;
+
+        if (game->grid->matrice[box.row][box.col] == BOX_TARGET) {
+            game->grid->matrice[box.row][box.col] == TARGET;
+            game->grid->box_targets--;
+        }
+        else if (game->grid->matrice[box.row][box.col] == BOX)
+            game->grid->matrice[box.row][box.col] == FLOOR;
+    }
+    empiler(game->redo_pile,game->undo_pile->pile->dir,game->undo_pile->pile->pos,game->undo_pile->pile->pushed_box);
 }
 int game_redo(Game_State* game) {
 
