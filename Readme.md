@@ -4,7 +4,7 @@ Jeu de réflexion **Sokoban** développé en langage **C (norme C17)** avec inte
 
 ### Fonctionnalités principales du projet
 - **Gameplay complet :** Déplacements sur grille, poussée de caisses, détection de victoire, détection des blocages irréversibles (*deadlocks*) et réinitialisation rapide (*Reset*).
-- **Historique de coups :** Système **Undo / Redo** basé sur une pile dynamique (`MvtPile`).
+- **Historique de coups :** Système **Undo / Redo** basé sur une pile dynamique (`Pile` / `filo`).
 - **Solveur BFS :** Calcul d'indice en cours de partie (*Hint*) et génération de la **solution optimale** (débloquée une fois le niveau gagné).
 - **Niveaux, Records & Replay (`.txt`) :** Chargement des cartes depuis `assets/levels/`, sauvegarde des meilleurs scores par niveau et lecteur pas-à-pas de **Replay** via `data/scores.txt`.
 - **Audio & Interface SDL3 :** Rendu 2D centré avec mise à l'échelle automatique (thème unique), HUD en jeu (pas, poussées, chrono, quotas) et effets sonores.
@@ -49,6 +49,7 @@ Sokoban/
 2. **Encapsulation des fichiers :** Seul `storage/storage.c` manipule directement `fopen` / `fscanf` / `fprintf` pour les cartes et les records. Les autres modules passent uniquement par les fonctions de `storage.h`.
 3. **Séparation lecture/écriture :** Les fichiers dans `ui/` lisent l'état du jeu (`const GameState*`) pour dessiner à l'écran et transmettent les actions au moteur ; ils ne modifient jamais directement la grille ni `data/scores.txt`.
 4. **Cloisonnement des fichiers :** Chaque membre travaille uniquement dans les fichiers attribués à son rôle. Le dossier `externals/SDL/` ne doit jamais être modifié.
+5. **Note dépendances SDL3 :** Si `CMakeLists.txt` lie *uniquement* SDL3 (sans `SDL3_ttf`, `SDL3_image` ni `SDL3_mixer`), privilégier les sprites `.bmp`, les sons `.wav` et le rendu texte natif SDL3 (ou valider explicitement l'ajout des bibliothèques satellites dans `CMakeLists.txt`).
 
 ---
 
@@ -57,40 +58,40 @@ Sokoban/
 ### Mohammed : Noyau du jeu, Structures dynamiques & Solveur (`core/` & racine)
 - **Fichiers :** `game.h/.c`, `stack.h/.c`, `bfs.h/.c`, `main.c`, `CMakeLists.txt`
 - **Responsabilités :**
-    - Structure centrale **`GameState`**, gestion des états de partie (**`GameStatus`** : en cours, pause, victoire, blocage), chronomètre, progression entre niveaux et boucle principale (`main.c`).
-    - Pile dynamique **`MvtPile`** (`MvtCellule`), mécanisme complet **Undo / Redo** avec gestion des quotas et export de l'historique en chaîne de coups (`stack_to_string`).
-    - File dynamique **`BfsFile`** (`BfsCellule`), table des états visités (`Visited`) et solveur **BFS** pour le calcul d'indice (*Hint*) et de la solution optimale (`bfs_solve`, `get_hint`).
-    - Configuration de la compilation commune (`CMakeLists.txt` liant uniquement SDL3) et vérification mémoire (Valgrind / ASan).
+  - Structure centrale **`GameState`**, gestion des états de partie (**`GameStatus`** : en cours, pause, victoire, blocage), chronomètre, progression entre niveaux et boucle principale (`main.c`).
+  - Pile dynamique **`Pile`** (`filo`, `MvtCellule`), mécanisme complet **Undo / Redo** avec gestion des quotas et export de l'historique en chaîne de coups (`to_string`).
+  - File dynamique **`BfsFile`** (`fifo`, `BfsCellule`), table des états visités (`Visited`) et solveur **BFS** pour le calcul d'indice (*Hint*) et de la solution optimale (`bfs_solve`, `get_hint`).
+  - Configuration de la compilation commune (`CMakeLists.txt`) et vérification mémoire (Valgrind / ASan).
 
 ### Kholoud : Moteur de grille & Règles du jeu (`core/`)
 - **Fichiers :** `grid.h/.c`, `rules.h/.c`
 - **Responsabilités :**
-    - Allocation dynamique, clonage (`grid_clone`) et libération mémoire (`grid_free`) de la matrice **`Grid`** (`Cases**`), ainsi que gestion de **`Position`** et **`Directions`**.
-    - Règles de déplacement et de collision (`rules_move`) : murs, poussée d'une seule caisse, transitions `PLAYER_ON_TARGET` / `BOX_ON_TARGET`, et exécution d'une séquence de mouvements (`rules_apply_sequence`).
-    - Détection de victoire (`grid_won`) et des blocages irréversibles (`grid_lost` / *deadlocks*).
+  - Allocation dynamique (`grid_init`), clonage (`grid_clone`) et libération mémoire (`grid_free`) de la matrice **`Grid`** (`Cases** matrice`), ainsi que gestion de **`Position`** et **`Directions`**.
+  - Règles de déplacement et de collision (`rules_move`) : murs, poussée d'une seule caisse, transitions `PLAYER_TARGET` / `BOX_TARGET`, et exécution d'une séquence de mouvements (`rules_apply_sequence`).
+  - Détection de victoire (`grid_won`) et des blocages irréversibles (`grid_lost` / *deadlocks*).
 
 ### Saousan : Chargement des niveaux & Scores/Replays `.txt` (`storage/`)
 - **Fichiers :** `storage.h/.c`
 - **Responsabilités :**
-    - Comptage (`storage_count_levels`) et chargement (`storage_load_level`) des cartes séquentielles `assets/levels/level_01.txt`, `level_02.txt`, ... vers une `Grid*` (utilisant uniquement le C standard `<stdio.h>` pour rester compatible Linux et Windows).
-    - Lecture (`storage_load_score`) et sauvegarde/mise à jour (`storage_save_score`) des meilleurs scores et de la chaîne `replay_moves` dans `data/scores.txt` (permet aussi de savoir si un niveau est déjà terminé pour débloquer la solution optimale).
-    - Libération mémoire de `replay_moves` (`storage_free_score`).
+  - Comptage (`storage_count_levels`) et chargement (`storage_load_level`) des cartes séquentielles `assets/levels/level_01.txt`, `level_02.txt`, ... vers une `Grid*` (C standard `<stdio.h>` uniquement pour rester compatible Linux et Windows).
+  - Lecture (`storage_load_score`) et sauvegarde/mise à jour (`storage_save_score`) des meilleurs scores et de la chaîne `replay_moves` dans `data/scores.txt` (permet aussi de savoir si un niveau est déjà terminé pour débloquer la solution optimale).
+  - Libération mémoire de `replay_moves` (`storage_free_score`).
 
 ### Douae : Interface graphique — Plateau & Contrôles clavier (`ui/`)
 - **Fichiers :** `ui_board.h/.c`, `assets.h/.c`
 - **Responsabilités :**
-    - Initialisation de la fenêtre et du moteur de rendu **SDL3**, et chargement des ressources (sprites du thème unique et polices).
-    - Mise à l'échelle et centrage automatique de la **`Grid`** à l'écran quelle que soit la taille du niveau (y compris lors du redimensionnement de la fenêtre).
-    - Rendu instantané case par case du plateau, orientation du sprite joueur selon **`Directions`** et affichage visuel de l'indice (*Hint*).
-    - Capture des contrôles clavier en jeu (déplacements, Undo, Redo, Reset, Hint, Pause) transmis au moteur.
+  - Initialisation et libération des ressources graphiques (**SDL3** : sprites du thème unique et polices).
+  - Mise à l'échelle et centrage automatique de la **`Grid`** à l'écran quelle que soit la taille du niveau (y compris lors du redimensionnement de la fenêtre).
+  - Rendu instantané case par case du plateau, orientation du sprite joueur selon **`Directions`** et affichage visuel de l'indice (*Hint*).
+  - Capture des contrôles clavier en jeu (déplacements, Undo, Redo, Reset, Hint, Pause) transmis au moteur.
 
 ### Houssein : Interface graphique — Menus, HUD, Replay & Audio (`ui/`)
 - **Fichiers :** `ui_menus.h/.c`, `ui_hud.h/.c`, `ui_audio.h/.c`
 - **Responsabilités :**
-    - Affichage du **HUD en jeu** (pas, poussées, chronomètre, quotas d'Undos et Hints restants).
-    - Écrans de navigation : menu principal, sélection de niveau, écran d'aide/commandes, menu Pause, écran de Victoire et tableau des meilleurs scores par niveau.
-    - Lecteur pas-à-pas (lecture, pause, vitesse) pour visualiser le **Replay** d'un record et la **Solution optimale** après victoire.
-    - Chargement et lecture des effets sonores (pas, poussée, victoire).
+  - Affichage du **HUD en jeu** (pas, poussées, chronomètre, quotas d'Undos et Hints restants).
+  - Écrans de navigation : menu principal, sélection de niveau, écran d'aide/commandes, menu Pause, écran de Victoire et tableau des meilleurs scores par niveau.
+  - Lecteur pas-à-pas (lecture, pause, vitesse) pour visualiser le **Replay** d'un record et la **Solution optimale** après victoire.
+  - Chargement et lecture des effets sonores (pas, poussée, victoire).
 
 ---
 
@@ -100,29 +101,96 @@ Sokoban/
 
 | Responsable | Fichier | Type | Nature | Champs / Valeurs |
 | :--- | :--- | :--- | :--- | :--- |
-| **Kholoud** | `core/grid.h` | `Cases` | `enum` | `WALL`, `PLAYER`, `FLOOR`, `BOX`, `TARGET`, `PLAYER_ON_TARGET`, `BOX_ON_TARGET` |
+| **Kholoud** | `core/grid.h` | `Cases` | `enum` | `WALL`, `BOX`, `PLAYER`, `FLOOR`, `TARGET`, `BOX_TARGET`, `PLAYER_TARGET` |
 | **Kholoud** | `core/grid.h` | `Directions` | `enum` | `UP`, `DOWN`, `LEFT`, `RIGHT`, `DIR_NONE` |
 | **Kholoud** | `core/grid.h` | `Position` | `struct` | `row`, `col` |
-| **Kholoud** | `core/grid.h` | `Grid` | `struct` | `rows`, `cols`, `nb_targets`, `box_on_targets`, `Cases** cells` |
+| **Kholoud** | `core/grid.h` | `Grid` | `struct` | `rows`, `cols`, `nb_targets`, `box_targets`, `Cases** matrice` |
+| **Kholoud** | `core/rules.h` | *(aucun type requis)* | — | Réutilise `Grid`, `Position`, `Directions` |
 | **Mohammed** | `core/stack.h` | `MvtCellule` | `struct` | `dir`, `pos`, `pushed_box`, `suivant` |
-| **Mohammed** | `core/stack.h` | `MvtPile` | `struct` | `taille`, pointeur vers le sommet (`MvtCellule*`) |
+| **Mohammed** | `core/stack.h` | `filo` / `Pile` | `struct` / `typedef` | `pile` (`MvtCellule*`), `taille` (`int`) ; `Pile` = `filo*` |
 | **Mohammed** | `core/bfs.h` | `BfsCellule` | `struct` | `grid`, `chemin`, `profond`, `suivant` |
-| **Mohammed** | `core/bfs.h` | `BfsFile` | `typedef` | pointeur vers `fifo` (`taille`, `head`, `tail`) |
-| **Mohammed** | `core/bfs.h` | `VisitedCel` / `Visited` | `struct` | table de hachage interne au solveur BFS (`tab`, `nb`, `max`) |
+| **Mohammed** | `core/bfs.h` | `fifo` / `BfsFile` | `struct` / `typedef` | `taille`, `head`, `tail` ; `BfsFile` = `fifo*` |
+| **Mohammed** | `core/bfs.h` | `VisitedCel` / `Visited` | `struct` | Table de hachage interne au solveur BFS (`tab`, `nb`, `max`) |
 | **Mohammed** | `core/game.h` | `GameStatus` | `enum` | `PLAYING`, `PAUSE`, `WON`, `LOST` |
-| **Mohammed** | `core/game.h` | `GameState` | `struct` | `level`, `time`, `undo_remaining`, `hint_remaining`, `steps`, `pushes`, `grid`, `player_pos`, `player_dir`, `hint_dir`, `status`, piles Undo/Redo |
+| **Mohammed** | `core/game.h` | `GameState` | `struct` | `level`, `time`, `undo_remaining`, `hint_remaining`, `steps`, `pushes`, `grid`, `player_pos`, `player_dir`, `hint_dir`, `status`, `undo_pile`, `redo_pile` |
 | **Saousan** | `storage/storage.h` | `Score` | `struct` | `level_id` (`int`), `best_steps` (`int`), `best_pushes` (`int`), `best_time` (`double`), `replay_moves` (`char*`) |
-| **Douae** | `ui/assets.h` | *Types UI internes* | `struct` | Textures et polices SDL3 (`Assets`) — réutilise `Grid`, `Directions`, `GameState` |
-| **Houssein** | `ui/ui_audio.h` | *Types UI internes* | `struct` | Sons SDL3 (`AudioBank`) — réutilise `GameState`, `Score` |
+| **Douae** | `ui/assets.h` | `Assets` | `struct` | Textures des sprites et polices SDL3 |
+| **Douae** | `ui/ui_board.h` | *(aucun type requis)* | — | Réutilise `Assets`, `GameState`, `Grid`, `Directions`, `AudioBank` |
+| **Houssein** | `ui/ui_hud.h` | *(aucun type requis)* | — | Réutilise `Assets`, `GameState` |
+| **Houssein** | `ui/ui_menus.h` | `AppScreen` *(opt.)* | `enum` | Écran actif (`SCREEN_MAIN`, `SCREEN_LEVELS`, `SCREEN_PLAY`, `SCREEN_HELP`, `SCREEN_PAUSE`, `SCREEN_VICTORY`, `SCREEN_SCORES`, `SCREEN_REPLAY`) |
+| **Houssein** | `ui/ui_audio.h` | `SoundId` *(opt.)* / `AudioBank` | `enum` / `struct` | Sons SDL3 (`SFX_STEP`, `SFX_PUSH`, `SFX_WIN`, `SFX_UNDO`, `SFX_ERROR`) |
 
 ### Ordre de création des fichiers `.h` (pour débloquer tout le monde)
-1. **Kholoud** pousse `core/grid.h` (et les stubs `grid.c` / `rules.c`) en premier.
+1. **Kholoud** pousse `core/grid.h` et `core/rules.h` (avec les stubs `grid.c` / `rules.c`) en premier.
 2. **Mohammed** (`stack.h`, `bfs.h`, `game.h`) et **Saousan** (`storage.h`) poussent leurs `.h` et stubs immédiatement après.
 3. **Douae** et **Houssein** incluent `"core/game.h"` et `"storage/storage.h"` pour brancher l'interface SDL3.
 
 ---
 
-## 4. Communication entre les Modules (`#include` & appels)
+## 4. Contrats des Fonctions Nécessaires (par fichier `.h`)
+
+| Responsable | Fichier | Fonction / Prototype | Rôle | Statut |
+| :--- | :--- | :--- | :--- | :--- |
+| **Kholoud** | `core/grid.h` | `Grid* grid_init(int rows, int cols);` | Alloue la structure `Grid` et la matrice 2D `rows × cols` | Requis |
+| **Kholoud** | `core/grid.h` | `Grid* grid_clone(const Grid* src);` | Copie profonde de la grille (indispensable pour BFS et Reset) | Requis |
+| **Kholoud** | `core/grid.h` | `void grid_free(Grid* g);` | Libère chaque ligne, le tableau de pointeurs et la `Grid` | Requis |
+| **Kholoud** | `core/grid.h` | `Position grid_find_player(const Grid* g);` | Retourne la position `(row, col)` du joueur dans la grille | Optionnel (utile) |
+| **Kholoud** | `core/rules.h` | `int rules_in_bounds(const Grid* g, int row, int col);` | Vérifie que `(row, col)` est dans `[0, rows) × [0, cols)` | Requis |
+| **Kholoud** | `core/rules.h` | `int rules_can_move(const Grid* g, Position pos, Directions dir);` | Indique si le déplacement / la poussée est valide sans modifier la grille | Requis |
+| **Kholoud** | `core/rules.h` | `int rules_move(Grid* g, Position* player_pos, Directions dir, int* pushed_box);` | Applique le mouvement, met à jour `matrice`, `box_targets`, `player_pos` et `*pushed_box` | Requis |
+| **Kholoud** | `core/rules.h` | `int rules_apply_sequence(Grid* g, Position* player_pos, const char* moves);` | Applique une chaîne `'U'/'D'/'L'/'R'` (replay / vérification) | Requis |
+| **Kholoud** | `core/rules.h` | `int grid_won(const Grid* g);` | Retourne vrai si `g->box_targets == g->nb_targets` | Requis |
+| **Kholoud** | `core/rules.h` | `int grid_lost(const Grid* g);` | Détecte les *deadlocks* irréversibles (coins au minimum) | Requis |
+| **Mohammed** | `core/stack.h` | `Pile pile_init(void);` | Alloue et initialise une pile vide | Requis |
+| **Mohammed** | `core/stack.h` | `int pile_vide(Pile p);` | Retourne vrai si `p == NULL \|\| p->taille == 0` | Requis |
+| **Mohammed** | `core/stack.h` | `int empiler(Pile p, Directions dir, Position pos, int pu_box);` | Empile un coup au sommet | Requis |
+| **Mohammed** | `core/stack.h` | `void depiler(Pile p);` | Retire et libère le sommet (sans effet si vide) | Requis |
+| **Mohammed** | `core/stack.h` | `void pile_clear(Pile p);` | Vide tous les nœuds sans libérer l'enveloppe `filo` | Requis |
+| **Mohammed** | `core/stack.h` | `void pile_destroy(Pile p);` | Appelle `pile_clear(p)` puis libère `p` | Requis |
+| **Mohammed** | `core/stack.h` | `char* to_string(Pile p);` | Retourne une chaîne `'U'/'D'/'L'/'R'` allouée dynamiquement (à `free`) | Requis |
+| **Mohammed** | `core/stack.h` | `int pile_taille(const Pile p);` | Accesseur encapsulant `p->taille` (`0` si `NULL`) | Optionnel |
+| **Mohammed** | `core/stack.h` | `const MvtCellule* pile_sommet(const Pile p);` | Lit le sommet avant `depiler()` pour `game_undo` / `game_redo` | Optionnel (utile) |
+| **Mohammed** | `core/bfs.h` | `char* bfs_solve(const Grid* start);` | Retourne la solution optimale `'U'/'D'/'L'/'R'` (à `free`) ou `NULL` | Requis |
+| **Mohammed** | `core/bfs.h` | `Directions get_hint(const Grid* start);` | Retourne la première direction de la solution optimale | Requis |
+| **Mohammed** | `core/bfs.h` | `file_init`, `file_vide`, `file_enfiler`, `file_defiler`, `file_destroy` | Opérations sur la file FIFO interne au BFS | Interne (`static` ou tests) |
+| **Mohammed** | `core/bfs.h` | `visited_init`, `visited_contains`, `visited_insert`, `visited_free` | Opérations sur la table de hachage `Visited` | Interne (`static` ou tests) |
+| **Mohammed** | `core/game.h` | `GameState* game_init(void);` | Alloue `GameState` et initialise les piles Undo/Redo | Requis |
+| **Mohammed** | `core/game.h` | `void game_destroy(GameState* state);` | Libère la grille et les deux piles puis `state` | Requis |
+| **Mohammed** | `core/game.h` | `int game_start_level(GameState* state, int level_id);` | Charge un niveau via `storage`, réinitialise compteurs/piles/chrono | Requis |
+| **Mohammed** | `core/game.h` | `int game_move(GameState* state, Directions dir);` | Valide et exécute un coup, empile Undo, vide Redo, vérifie victoire/deadlock | Requis |
+| **Mohammed** | `core/game.h` | `int game_undo(GameState* state);` | Annule le dernier coup (si quota restant) et empile dans Redo | Requis |
+| **Mohammed** | `core/game.h` | `int game_redo(GameState* state);` | Rétablit le dernier coup annulé et empile dans Undo | Requis |
+| **Mohammed** | `core/game.h` | `int game_reset(GameState* state);` | Recharge le niveau courant et remet à zéro les piles/compteurs | Requis |
+| **Mohammed** | `core/game.h` | `void game_toggle_pause(GameState* state);` | Bascule entre `PLAYING` et `PAUSE` | Requis |
+| **Mohammed** | `core/game.h` | `void game_update_timer(GameState* state, double dt);` | Incrémente `state->time` lorsque `status == PLAYING` | Requis |
+| **Mohammed** | `core/game.h` | `Directions game_request_hint(GameState* state);` | Appelle `get_hint()` si quota > 0 et met à jour `hint_dir` | Requis |
+| **Mohammed** | `core/game.h` | `char* game_get_optimal_solution(const GameState* state);` | Retourne la solution via `bfs_solve()` (après niveau déjà résolu) | Requis |
+| **Mohammed** | `core/game.h` | `int game_step_replay(GameState* state, const char* moves, int step_idx);` | Avance d'un coup pour le lecteur Replay / Solution optimale | Requis |
+| **Mohammed** | `core/game.h` | `int game_save_if_best(const GameState* state);` | Exporte `undo_pile` via `to_string()` et sauvegarde si nouveau record | Requis |
+| **Saousan** | `storage/storage.h` | `int storage_count_levels(void);` | Compte les fichiers `level_XX.txt` disponibles dans `assets/levels/` | Requis |
+| **Saousan** | `storage/storage.h` | `Grid* storage_load_level(int level_id);` | Parse la carte ASCII `.txt` vers un `Grid*` via `grid_init()` | Requis |
+| **Saousan** | `storage/storage.h` | `int storage_load_score(int level_id, Score* out_score);` | Charge le record d'un niveau (`1` si trouvé, `0` sinon) | Requis |
+| **Saousan** | `storage/storage.h` | `int storage_save_score(const Score* score);` | Met à jour le record d'un niveau sans écraser les autres lignes | Requis |
+| **Saousan** | `storage/storage.h` | `void storage_free_score(Score* score);` | Libère `score->replay_moves` et le remet à `NULL` | Requis |
+| **Douae** | `ui/assets.h` | `int assets_init(Assets* assets, SDL_Renderer* renderer);` | Charge sprites et polices du thème unique | Requis |
+| **Douae** | `ui/assets.h` | `void assets_free(Assets* assets);` | Détruit toutes les textures et polices chargées | Requis |
+| **Douae** | `ui/ui_board.h` | `void ui_board_compute_layout(const Grid* grid, int win_w, int win_h, SDL_FRect* rect, float* tile_size);` | Calcule la mise à l'échelle et le centrage dynamique du plateau | Requis |
+| **Douae** | `ui/ui_board.h` | `void ui_board_render(SDL_Renderer* r, const Assets* a, const GameState* s, int win_w, int win_h);` | Dessine le plateau, le joueur orienté et l'indicateur *Hint* | Requis |
+| **Douae** | `ui/ui_board.h` | `void ui_board_handle_event(const SDL_Event* e, GameState* s, AudioBank* audio);` | Capte les entrées clavier en jeu et appelle `game_*` + `ui_audio_play` | Requis |
+| **Houssein** | `ui/ui_hud.h` | `void ui_hud_render(SDL_Renderer* r, const Assets* a, const GameState* s, int win_w, int win_h);` | Dessine pas, poussées, chrono et quotas Undo/Hint | Requis |
+| **Houssein** | `ui/ui_menus.h` | `void ui_menus_render_main(...)` / `..._levels(...)` / `..._help(...)` | Affiche Menu principal, Sélection de niveau et Aide/commandes | Requis |
+| **Houssein** | `ui/ui_menus.h` | `void ui_menus_render_pause(...)` / `..._victory(...)` / `..._scores(...)` | Affiche Pause, Victoire (avec accès Solution optimale) et Records | Requis |
+| **Houssein** | `ui/ui_menus.h` | `void ui_menus_render_replay_controls(...);` | Contrôles du lecteur pas-à-pas (lecture, pause, vitesse) | Requis |
+| **Houssein** | `ui/ui_menus.h` | `int ui_menus_handle_event(const SDL_Event* e, AppScreen* screen, GameState* s);` | Gère la navigation et déclenche `game_start_level` / Replay / Optimal | Requis |
+| **Houssein** | `ui/ui_audio.h` | `int ui_audio_init(AudioBank* audio);` | Initialise l'audio SDL3 et charge les fichiers `assets/sfx/` | Requis |
+| **Houssein** | `ui/ui_audio.h` | `void ui_audio_play(const AudioBank* audio, SoundId id);` | Joue un effet sonore (pas, poussée, victoire, undo, erreur) | Requis |
+| **Houssein** | `ui/ui_audio.h` | `void ui_audio_free(AudioBank* audio);` | Libère les buffers audio et ferme le périphérique | Requis |
+
+*(Les fonctions utilitaires privées — par exemple `switch_str` dans `stack.c` — restent `static` dans leur fichier `.c` et ne doivent pas être déclarées dans les `.h`.)*
+
+---
+
+## 5. Communication entre les Modules (`#include` & appels)
 
 Le fichier `CMakeLists.txt` configure la racine `Sokoban/` comme dossier d'inclusion global. **Tous les `#include` vers un autre module partent de la racine**, jamais avec `../` :
 
@@ -138,29 +206,29 @@ Le fichier `CMakeLists.txt` configure la racine `Sokoban/` comme dossier d'inclu
 `ui/` → peut appeler `core/` et `storage/` | `storage/` → peut appeler `core/` | `core/` → **n'appelle jamais** `ui/`.
 
 - **Mohammed (`game.c`, `bfs.c`, `main.c`) appelle :**
-    - **Vers Kholoud (`core/grid.h`, `core/rules.h`) :** `grid_clone()`, `rules_move()`, `rules_apply_sequence()`, `grid_won()`, `grid_lost()`, `grid_free()`.
-    - **Vers Saousan (`storage/storage.h`) :** `storage_count_levels()`, `storage_load_level()`, `storage_load_score()`, `storage_save_score()`, `storage_free_score()`.
-    - **Vers Douae & Houssein (`ui/...`) :** `assets_init()`, `assets_free()`, `ui_board_*`, `ui_hud_*`, `ui_menus_*`, `ui_audio_*`.
+  - **Vers Kholoud (`core/grid.h`, `core/rules.h`) :** `grid_clone()`, `grid_free()`, `rules_move()`, `rules_apply_sequence()`, `grid_won()`, `grid_lost()`.
+  - **Vers Saousan (`storage/storage.h`) :** `storage_count_levels()`, `storage_load_level()`, `storage_load_score()`, `storage_save_score()`, `storage_free_score()`.
+  - **Vers Douae & Houssein (`ui/...`) :** `assets_init()`, `assets_free()`, `ui_board_*`, `ui_hud_*`, `ui_menus_*`, `ui_audio_*`.
 
 - **Kholoud (`grid.c`, `rules.c`) appelle :**
-    - **Aucun module externe** (C standard uniquement : `<stdlib.h>`, `<stdbool.h>`).
+  - **Aucun module externe** (C standard uniquement : `<stdlib.h>`, `<stddef.h>`).
 
 - **Saousan (`storage.c`) appelle :**
-    - **Vers Kholoud (`core/grid.h`) :** `grid_create(rows, cols)` lors du chargement d'un `.txt`, et `grid_free()` en cas d'erreur.
+  - **Vers Kholoud (`core/grid.h`) :** `grid_init(rows, cols)` lors du chargement d'un `.txt`, et `grid_free()` en cas d'erreur.
 
 - **Douae (`ui_board.c`, `assets.c`) appelle :**
-    - **Vers Mohammed (`core/game.h`) :** lit `const GameState*` ; appelle `game_move()`, `game_undo()`, `game_redo()`, `game_reset()`, `game_request_hint()`.
-    - **Vers Kholoud (`core/grid.h`) :** lit `grid->rows`, `grid->cols` et les cases pour centrer et dessiner le plateau.
-    - **Vers Houssein (`ui/ui_audio.h`) :** appelle `ui_audio_play()` après un `game_move()` réussi.
+  - **Vers Mohammed (`core/game.h`) :** lit `const GameState*` ; appelle `game_move()`, `game_undo()`, `game_redo()`, `game_reset()`, `game_request_hint()`, `game_toggle_pause()`.
+  - **Vers Kholoud (`core/grid.h`) :** lit `grid->rows`, `grid->cols` et `grid->matrice` pour centrer et dessiner le plateau.
+  - **Vers Houssein (`ui/ui_audio.h`) :** appelle `ui_audio_play()` après un `game_move()` réussi.
 
 - **Houssein (`ui_menus.c`, `ui_hud.c`, `ui_audio.c`) appelle :**
-    - **Vers Mohammed (`core/game.h`) :** lit `const GameState*` dans `ui_hud.c` ; appelle `game_start_level()`, `game_get_optimal_solution()` et `game_step_replay()` dans `ui_menus.c`.
-    - **Vers Saousan (`storage/storage.h`) :** appelle `storage_count_levels()`, `storage_load_score()` et `storage_free_score()`.
-    - **Vers Douae (`ui/assets.h`, `ui/ui_board.h`) :** utilise les polices/textures de `assets.h` et `ui_board_render()` pour le lecteur de Replay / Solution optimale.
+  - **Vers Mohammed (`core/game.h`) :** lit `const GameState*` dans `ui_hud.c` ; appelle `game_start_level()`, `game_get_optimal_solution()` et `game_step_replay()` dans `ui_menus.c`.
+  - **Vers Saousan (`storage/storage.h`) :** appelle `storage_count_levels()`, `storage_load_score()` et `storage_free_score()`.
+  - **Vers Douae (`ui/assets.h`, `ui/ui_board.h`) :** utilise `Assets` et `ui_board_render()` pour le lecteur de Replay / Solution optimale.
 
 ---
 
-## 5. Format des Données (`.txt`)
+## 6. Format des Données (`.txt`)
 
 ### 1. Cartes de niveaux (`assets/levels/level_01.txt`, `level_02.txt`, ...)
 Représentation ASCII standard : `#` (Mur), `@` (Joueur), `$` (Caisse), `.` (Cible), `*` (Caisse sur cible), `+` (Joueur sur cible), `' '` (Sol).
@@ -178,7 +246,7 @@ Une ligne par niveau résolu, champs séparés par un espace :
 
 ---
 
-## 6. Workflow Git (branche `working`)
+## 7. Workflow Git (branche `working`)
 
 La branche `master` est réservée aux versions stables et validées. **Tout le développement se fait sur la branche `working`.**
 

@@ -35,4 +35,8 @@ typedef struct{
     Cases** matrice;
 }Grid;
 
+Grid* grid_init(int rows,int cols);
+Grid* grid_clone(const Grid*);
+void grid_free(Grid*);
+
 #endif
