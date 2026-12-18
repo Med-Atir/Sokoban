@@ -8,6 +8,7 @@ typedef struct {
     int best_pushes;
     double best_time;
     char* replay_moves;
+    int value;
 }Score;
 
 int storage_count_levels(void);

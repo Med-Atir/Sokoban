@@ -31,10 +31,8 @@ typedef struct visited {
     int nb;
     int max;
 }Visited;
-
 char* optimal(const Grid* grid);// U : UP / D : DOWN / L : LEFT / R : RIGHT / NULL : NONE
-Directions hint(const Grid* grid);
-
+Directions bfs_hint(const Grid* grid);
 BfsFile bfs_init(void);
 int bfs_vide(BfsFile f);
 int enfiler(BfsFile f,Grid* grid,const char* chemin,int profond);
