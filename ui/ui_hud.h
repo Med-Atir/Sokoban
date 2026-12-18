@@ -13,7 +13,7 @@ typedef struct {
     SDL_Texture *timer_texture;   
     SDL_Texture *quotas_texture;  
     int level;
-    int steps;
+    int steps;s
     int pushes;
     int seconds;
     int undo_remaining;
