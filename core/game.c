@@ -145,7 +145,7 @@ int game_redo(Game_State* game) {
     game->undo_remaining++;
     return 1;
 }
-static Directions str_to_dir(char c) {
+Directions str_to_dir(char c) {
     Directions dir;
     switch (c) {
         case 'U':
