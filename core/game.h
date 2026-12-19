@@ -46,4 +46,6 @@ void game_pause(Game_State* game);
 char* game_replay(const Game_State* game);// cette fonction fournit une chaine U L R ...etc pour refaire les mouvements exactes
 void game_destroy(Game_State* game);
 Score* game_calculate_score(const Game_State* game);
+Directions switch_dir(char c);
+char switch_str(Directions dir);
 #endif

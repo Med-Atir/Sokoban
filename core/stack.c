@@ -5,6 +5,8 @@
 #include <stddef.h>
 #include <stdlib.h>
 
+#include "game.h"
+
 Pile pile_init(void) {
     Pile p = (Pile)malloc(sizeof(filo));
     if (p != NULL) {
@@ -55,27 +57,6 @@ void pile_clear(Pile p) {
         }
         p->taille = 0;
     }
-}
-static char switch_str(Directions dir) {
-    char c;
-    switch (dir) {
-        case UP:
-            c = 'U';
-            break;
-        case DOWN:
-            c = 'D';
-            break;
-        case LEFT:
-            c = 'L';
-            break;
-        case RIGHT:
-            c = 'R';
-            break;
-        default:
-            c = 'N';
-            break;
-    }
-    return c;
 }
 char* to_string(Pile p) {
     if (pile_vide(p)) {
