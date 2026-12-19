@@ -5,10 +5,12 @@
 #include <stdbool.h>
 
 typedef enum {
-    SFX_STEP = 0,
-    SFX_PUSH,
-    SFX_WIN,
-    SFX_COUNT
+    SFX_STEP = 0,   /* Pas simple */
+    SFX_PUSH,       /* Poussée de caisse valide */
+    SFX_BLOCKED,    /* Mouvement ou poussée impossible (mur/blocage) */
+    SFX_WIN,        /* Niveau réussi */
+    SFX_CLICK,      /* Clic dans les menus */
+    SFX_COUNT       /* Toujours en dernier : donne automatiquement le nombre total de sons ! */
 } SoundEffect;
 
 typedef struct {
