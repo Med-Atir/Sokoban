@@ -30,6 +30,7 @@ static Position one_step(Position pos,Directions dir) {
         pos.row++;
     return pos;
 }
+
 Game_State* game_init(int level) {
     Game_State* game = (Game_State*)malloc(sizeof(Game_State));
     if (game != NULL) {
@@ -145,7 +146,7 @@ int game_redo(Game_State* game) {
     game->undo_remaining++;
     return 1;
 }
-Directions str_to_dir(char c) {
+Directions switch_dir(char c) {
     Directions dir;
     switch (c) {
         case 'U':
@@ -235,7 +236,7 @@ char* game_get_optimal_chemin(const Game_State* game) {
 int game_step_play(Game_State* game, const char* moves, int step_idx) { // step_idx is the number of the current step
     if (game == NULL || moves == NULL || step_idx < 0 || step_idx >= (int)strlen(moves))
         return 0;
-    Directions dir = str_to_dir(moves[step_idx]);
+    Directions dir = switch_dir(moves[step_idx]);
     if (dir == DIR_NONE)
         return 0;
     return game_move(game,dir);
@@ -293,4 +294,25 @@ Score* game_calculate_score(const Game_State* game) {
     score->replay_moves = game_replay(game);
     score->value = val;
     return score;
+}
+char switch_str(Directions dir) {
+    char c;
+    switch (dir) {
+        case UP:
+            c = 'U';
+            break;
+        case DOWN:
+            c = 'D';
+            break;
+        case LEFT:
+            c = 'L';
+            break;
+        case RIGHT:
+            c = 'R';
+            break;
+        default:
+            c = 'N';
+            break;
+    }
+    return c;
 }

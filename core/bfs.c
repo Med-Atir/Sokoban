@@ -1,5 +1,5 @@
 //
-// THIS FILE HAS BEEN CREATED AND WRITEN 100% BY HANDS BY : ATIR MOHAMMED
+// THIS FILE HAS BEEN CREATED AND WRITEN 95% BY HANDS BY : ATIR MOHAMMED
 //
 #include "core/grid.h"
 #include "core/bfs.h"
@@ -7,16 +7,190 @@
 #include <string.h>
 #include <stdlib.h>
 
-
-char* optimal(const Grid* grid) { // U : UP / D : DOWN / L : LEFT / R : RIGHT / NULL : NONE
-
+static unsigned long long hash_bfs(const Grid* grid) {
+    if (grid == NULL || grid->matrice == NULL)
+        return 0;
+    unsigned long long hash = 14695981039346656037ULL;//FnV offset basis (ULL : unsigned long long) so we dont have any probleme if 0;
+    for (int i=0;i<grid->rows;i++) {
+        for (int j=0;j<grid->cols;j++) {
+            hash ^=(unsigned long long)grid->matrice[i][j];
+            hash *= 1099511628211ULL; // FnV std prime
+        }
+    }
+    return hash;
 }
+Visited* visited_init(int max) {
+    if (max <= 0)
+        return NULL;
+    Visited* v = (Visited*)malloc(sizeof(Visited));
+    if (v != NULL) {
+        v->max = max;
+        v->nb = 0;
+        v->tab = (VisitedCel**)calloc(max,sizeof(VisitedCel*));
+        if (v->tab == NULL) {
+            free(v);
+            return NULL;
+        }
+    }
+    return v;
+}
+int visited_countains(const Visited* v,unsigned long long hash) {
+    if (v != NULL && v->tab != NULL && v->max > 0) {
+        int index = (int)(hash % (unsigned long long)v->max);
+        VisitedCel* p = v->tab[index];
+        while (p != NULL) {
+            if (p->hash == hash)
+                return 1;
+            p = p->suivant;
+        }
+    }
+    return 0;
+}
+int visited_insert(Visited* v,unsigned long long hash) {
+    if (v == NULL || v->tab == NULL || v->max <= 0) {
+        return 0;
+    }
+    VisitedCel* p = (VisitedCel*)malloc(sizeof(VisitedCel));
+    if (p == NULL)
+        return 0;
+    int i = (int)(hash % (unsigned long long)v->max);
+    p->suivant = v->tab[i];
+    p->hash = hash;
+    v->tab[i] = p;
+    v->nb++;
+    return 1;
+}
+void visited_destroy(Visited* v) {
+    if (v != NULL && v->tab != NULL) {
+        VisitedCel* p;
+        for (int i = 0;i<v->max;i++) {
+            while (v->tab[i] != NULL) {
+                p = v->tab[i];
+                v->tab[i] = v->tab[i]->suivant;
+                free(p);
+            }
+        }
+        free(v->tab);
+    }
+    free(v);
+}
+
+char* optimal(const Grid* grid) {// this method has been fixed by ai: gemini ( a problem in the bfs logic)
+    if (grid == NULL)
+        return NULL;
+    if (rules_won(grid)) {
+        char* vide = (char*)malloc(1);
+        if (vide != NULL)
+            vide[0] = '\0';
+        return vide;
+    }
+    BfsFile f = bfs_init();
+    if (f == NULL)
+        return NULL;
+    Visited *v = visited_init(100003);
+    if (v == NULL) {
+        bfs_destroy(f);
+        return NULL;
+    }
+    Grid* cop = grid_clone(grid);
+    if (cop == NULL) {
+        visited_destroy(v);
+        bfs_destroy(f);
+        return NULL;
+    }
+    unsigned long long hash = hash_bfs(cop);
+    if (!visited_insert(v,hash)) {
+        grid_free(cop);
+        visited_destroy(v);
+        bfs_destroy(f);
+        return NULL;
+    }
+    if (!enfiler(f,cop,"",0)) {
+        grid_free(cop);
+        visited_destroy(v);
+        bfs_destroy(f);
+        return NULL;
+    }
+    const Directions dir[4] = {UP,DOWN,LEFT,RIGHT};
+    while (!bfs_vide(f)) {
+        BfsCellule* current = f->head;
+        size_t len = strlen(current->chemin);
+        Position pos = grid_find_player(current->grid);
+        if (pos.col == -1) {
+            defiler(f);
+            continue;
+        }
+        for (int d = 0;d<4;d++) {
+            if (!rules_can_move(current->grid,pos,dir[d]))
+                continue;
+            Grid* next = grid_clone(current->grid);
+            if (next == NULL) {
+                visited_destroy(v);
+                bfs_destroy(f);
+                return NULL;
+            }
+            Position next_pos = pos;
+            int pushed_box = 0;
+            rules_move(next,&next_pos,dir[d],&pushed_box);
+            if (rules_won(next)) {
+                char* solution = (char*)malloc(len + 2);
+                if (solution != NULL) {
+                    memcpy(solution,current->chemin,len);
+                    solution[len] = switch_str(dir[d]);
+                    solution[len + 1] = '\0';
+                }
+                grid_free(next);
+                visited_destroy(v);
+                bfs_destroy(f);
+                return solution;
+            }
+            if (rules_lost(next)) {
+                grid_free(next);
+                continue;
+            }
+            unsigned long long h = hash_bfs(next);
+            if (visited_countains(v,h)) {
+                grid_free(next);
+                continue;
+            }
+            if (!visited_insert(v,h)) {
+                grid_free(next);
+                visited_destroy(v);
+                bfs_destroy(f);
+                return NULL;
+            }
+            char* next_path = (char*)malloc(len + 2);
+            if (next_path == NULL) {
+                grid_free(next);
+                visited_destroy(v);
+                bfs_destroy(f);
+                return NULL;
+            }
+            memcpy(next_path,current->chemin,len);
+            next_path[len] = switch_str(dir[d]);
+            next_path[len + 1] = '\0';
+            if (!enfiler(f,next,next_path,current->profond + 1)) {
+                free(next_path);
+                grid_free(next);
+                visited_destroy(v);
+                bfs_destroy(f);
+                return NULL;
+            }
+            free(next_path);
+        }
+        defiler(f);
+    }
+    visited_destroy(v);
+    bfs_destroy(f);
+    return NULL;
+}
+
 Directions bfs_hint(const Grid* grid) {
     char* path = optimal(grid);
     Directions hint = DIR_NONE;
     if (path != NULL) {
         if (path[0] != '\0')
-            hint = str_to_dir(path[0]);
+            hint = switch_dir(path[0]);
         free(path);
     }
     return hint;
