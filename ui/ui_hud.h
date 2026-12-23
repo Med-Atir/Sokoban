@@ -21,7 +21,7 @@ typedef struct {
 } HUD;
 
 int  ui_hud_init(HUD *hud, TTF_Font *font);
-void ui_hud_update(HUD *hud, SDL_Renderer *renderer, const Game_State *state);
+void ui_hud_update(const HUD *hud, SDL_Renderer *renderer, const Game_State *state);
 void ui_hud_render(HUD *hud, SDL_Renderer *renderer);
 void ui_hud_destroy(HUD *hud);
 
