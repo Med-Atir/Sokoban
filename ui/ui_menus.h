@@ -43,7 +43,7 @@ void ui_MENU_SCORES(SDL_Renderer *r, const MenuState *menu);
 void ui_MENU_REPLAY(SDL_Renderer *r, const MenuState *menu);
 
 /* Gestion de la souris et du replay */
-int  ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, Game_State **state, const AudioBank *audio);
+int  ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, Game_State **state, AudioBank *audio);
 void ui_menus_update_replay(MenuState *menu, Game_State *state, double dt);
 
 #endif // UI_MENUS_H
