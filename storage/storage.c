@@ -1,8 +1,13 @@
-
-#include "storage.h"
+#include "storage/storage.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+#define SCORES_FILE "data/scores.txt"
+#define TEMP_FILE   "data/scores.tmp"
+#define LINE_SIZE   5000
+
+/* Format d'une ligne : level_id steps pushes time value replay */
 
 /* Compter les niveaux disponibles */
 int storage_count_levels(void)
@@ -54,14 +59,7 @@ Grid *storage_load_level(int level_id)
     /* Première lecture : déterminer les dimensions */
     while (fgets(line, sizeof(line), file) != NULL)
     {
-        length = (int)strlen(line);
-
-        while (length > 0 &&
-               (line[length - 1] == '\n' ||
-                line[length - 1] == '\r'))
-        {
-            length--;
-        }
+        length = (int)strcspn(line, "\r\n");
 
         if (length > cols)
             cols = length;
@@ -108,14 +106,7 @@ Grid *storage_load_level(int level_id)
             return NULL;
         }
 
-        length = (int)strlen(line);
-
-        while (length > 0 &&
-               (line[length - 1] == '\n' ||
-                line[length - 1] == '\r'))
-        {
-            length--;
-        }
+        length = (int)strcspn(line, "\r\n");
 
         for (j = 0; j < length; j++)
         {
@@ -165,77 +156,73 @@ Grid *storage_load_level(int level_id)
     return grid;
 }
 
+/* Lire une ligne du fichier des scores : 1 si elle est valide */
+static int parse_line(const char *line, Score *s, char *replay)
+{
+    return sscanf(line, "%d %d %d %lf %d %4095s",
+                  &s->level_id, &s->best_steps, &s->best_pushes,
+                  &s->best_time, &s->value, replay) == 6;
+}
+
+/* Écrire un score sur une ligne */
+static void write_line(FILE *file, const Score *s)
+{
+    const char *replay = "-";
+
+    if (s->replay_moves != NULL && s->replay_moves[0] != '\0')
+        replay = s->replay_moves;
+
+    fprintf(file, "%d %d %d %.2f %d %s\n",
+            s->level_id, s->best_steps, s->best_pushes,
+            s->best_time, s->value, replay);
+}
+
 /* Charger le meilleur score d'un niveau */
 int storage_load_score(int level_id, Score *score)
 {
     FILE *file;
-    int id, steps, pushes;
-    double time;
-    char replay[1024];
+    char line[LINE_SIZE];
+    char replay[4096];
+    Score read;
 
     if (score == NULL || level_id <= 0)
         return 0;
 
+    memset(score, 0, sizeof(*score));
     score->level_id = level_id;
-    score->best_steps = 0;
-    score->best_pushes = 0;
-    score->best_time = 0.0;
-    score->replay_moves = NULL;
 
-    file = fopen("data/scores.txt", "r");
+    file = fopen(SCORES_FILE, "r");
 
     if (file == NULL)
         return 0;
 
-    while (fscanf(file, "%d %d %d %lf %1023s",
-                  &id, &steps, &pushes, &time, replay) == 5)
+    while (fgets(line, sizeof(line), file) != NULL)
     {
-        if (id == level_id)
+        if (!parse_line(line, &read, replay) || read.level_id != level_id)
+            continue;
+
+        read.replay_moves = NULL;
+
+        if (strcmp(replay, "-") != 0)
         {
-            score->level_id = id;
-            score->best_steps = steps;
-            score->best_pushes = pushes;
-            score->best_time = time;
+            read.replay_moves = malloc(strlen(replay) + 1);
 
-            if (strcmp(replay, "-") != 0)
+            if (read.replay_moves == NULL)
             {
-                score->replay_moves = malloc(strlen(replay) + 1);
-
-                if (score->replay_moves == NULL)
-                {
-                    fclose(file);
-                    return 0;
-                }
-
-                strcpy(score->replay_moves, replay);
+                fclose(file);
+                return 0;
             }
 
-            fclose(file);
-            return 1;
+            strcpy(read.replay_moves, replay);
         }
+
+        *score = read;
+        fclose(file);
+        return 1;
     }
 
     fclose(file);
     return 0;
-}
-
-/* Comparer deux scores : déplacements, poussées, puis temps */
-static int is_better_score(const Score *new_score,
-                           const Score *old_score)
-{
-    if (new_score->best_steps < old_score->best_steps)
-        return 1;
-
-    if (new_score->best_steps > old_score->best_steps)
-        return 0;
-
-    if (new_score->best_pushes < old_score->best_pushes)
-        return 1;
-
-    if (new_score->best_pushes > old_score->best_pushes)
-        return 0;
-
-    return new_score->best_time < old_score->best_time;
 }
 
 /* Enregistrer ou actualiser le meilleur score */
@@ -243,114 +230,57 @@ int storage_save_score(const Score *score)
 {
     FILE *old_file;
     FILE *new_file;
-    char line[2048];
-    char replay[1024];
-    Score old_score;
-    int id, steps, pushes;
+    char line[LINE_SIZE];
+    char replay[4096];
+    Score old;
     int found = 0;
-    int write_new_score = 1;
-    int file_exists = 0;
 
     if (score == NULL || score->level_id <= 0)
         return 0;
 
-    old_file = fopen("data/scores.txt", "r");
-
-    if (old_file != NULL)
-        file_exists = 1;
-
-    new_file = fopen("data/scores.tmp", "w");
+    new_file = fopen(TEMP_FILE, "w");
 
     if (new_file == NULL)
-    {
-        if (old_file != NULL)
-            fclose(old_file);
-
         return 0;
-    }
+
+    old_file = fopen(SCORES_FILE, "r");
 
     if (old_file != NULL)
     {
         while (fgets(line, sizeof(line), old_file) != NULL)
         {
-            if (sscanf(line, "%d %d %d %lf %1023s",
-                       &id, &steps, &pushes,
-                       &old_score.best_time, replay) == 5)
+            if (!parse_line(line, &old, replay) ||
+                old.level_id != score->level_id)
             {
-                if (id == score->level_id)
-                {
-                    if (!found)
-                    {
-                        found = 1;
+                fputs(line, new_file);      /* autre ligne : on la garde */
+            }
+            else if (!found)
+            {
+                found = 1;
 
-                        old_score.level_id = id;
-                        old_score.best_steps = steps;
-                        old_score.best_pushes = pushes;
-
-                        write_new_score =
-                            is_better_score(score, &old_score);
-
-                        if (write_new_score)
-                        {
-                            fprintf(new_file, "%d %d %d %.2f %s\n",
-                                    score->level_id,
-                                    score->best_steps,
-                                    score->best_pushes,
-                                    score->best_time,
-                                    score->replay_moves != NULL
-                                        ? score->replay_moves : "-");
-                        }
-                        else
-                        {
-                            fputs(line, new_file);
-                        }
-                    }
-
-                    /* Ignorer les éventuels doublons du niveau */
-                }
+                if (score->value > old.value)
+                    write_line(new_file, score);
                 else
-                {
                     fputs(line, new_file);
-                }
             }
-            else
-            {
-                fputs(line, new_file);
-            }
+            /* sinon : doublon du même niveau, on l'ignore */
         }
 
         fclose(old_file);
     }
 
-    /* Ajouter le score si le niveau n'existait pas */
     if (!found)
-    {
-        fprintf(new_file, "%d %d %d %.2f %s\n",
-                score->level_id,
-                score->best_steps,
-                score->best_pushes,
-                score->best_time,
-                score->replay_moves != NULL
-                    ? score->replay_moves : "-");
-    }
+        write_line(new_file, score);
 
     if (fclose(new_file) != 0)
     {
-        remove("data/scores.tmp");
+        remove(TEMP_FILE);
         return 0;
     }
 
-    /* Remplacer l'ancien fichier par le nouveau */
-    if (file_exists)
-        remove("data/scores.txt");
+    remove(SCORES_FILE);
 
-    if (rename("data/scores.tmp", "data/scores.txt") != 0)
-    {
-        remove("data/scores.tmp");
-        return 0;
-    }
-
-    return 1;
+    return rename(TEMP_FILE, SCORES_FILE) == 0;
 }
 
 /* Libérer la mémoire du replay */
