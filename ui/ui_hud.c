@@ -22,7 +22,7 @@ int ui_hud_init(HUD *hud, TTF_Font *font) {
     return 1;
 }
 
-void ui_hud_update(HUD *hud, SDL_Renderer *renderer, const Game_State *state) {
+void ui_hud_update( HUD *hud, SDL_Renderer *renderer, const Game_State *state) {
     if (hud != NULL && renderer != NULL && state != NULL && hud->font != NULL) {
         SDL_Color blanc = { 255, 255, 255, 255 };
         char buf[64];
