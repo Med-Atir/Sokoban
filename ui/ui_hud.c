@@ -42,7 +42,7 @@ void ui_hud_update(HUD *hud, SDL_Renderer *renderer, const Game_State *state) {
             hud->steps = state->steps;
             hud->pushes = state->pushes;
             if (hud->moves_texture) SDL_DestroyTexture(hud->moves_texture);
-            snprintf(buf, sizeof(buf), "Pas : %d | Poussees : %d", hud->steps, hud->pushes);
+            snprintf(buf, sizeof(buf), "Pas : %d   Poussees : %d", hud->steps, hud->pushes);
             SDL_Surface *surf = TTF_RenderText_Blended(hud->font, buf, 0, blanc);
             if (surf) {
                 hud->moves_texture = SDL_CreateTextureFromSurface(renderer, surf);
@@ -66,7 +66,7 @@ void ui_hud_update(HUD *hud, SDL_Renderer *renderer, const Game_State *state) {
             hud->undo_remaining = state->undo_remaining;
             hud->hint_remaining = state->hint_remaining;
             if (hud->quotas_texture) SDL_DestroyTexture(hud->quotas_texture);
-            snprintf(buf, sizeof(buf), "Undo : %d | Hint : %d", hud->undo_remaining, hud->hint_remaining);
+            snprintf(buf, sizeof(buf), "Undo : %d    Hint : %d ", hud->undo_remaining, hud->hint_remaining);
             SDL_Surface *surf = TTF_RenderText_Blended(hud->font, buf, 0, blanc);
             if (surf) {
                 hud->quotas_texture = SDL_CreateTextureFromSurface(renderer, surf);
