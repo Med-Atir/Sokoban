@@ -12,12 +12,12 @@ int ui_hud_init(HUD *hud, TTF_Font *font) {
     hud->timer_texture  = NULL;
     hud->quotas_texture = NULL;
 
-    hud->level          = 0;
-    hud->steps          = 0;
-    hud->pushes         = 0;
-    hud->seconds        = 0;
-    hud->undo_remaining = 0;
-    hud->hint_remaining = 0;
+    hud->level          = -1;
+    hud->steps          = -1;
+    hud->pushes         = -1;
+    hud->seconds        = -1;
+    hud->undo_remaining = -1;
+    hud->hint_remaining = -1;
 
     return 1;
 }
