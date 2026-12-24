@@ -1,11 +1,28 @@
+
+ /*
+ * Fichier réalisé par Saoussan Lhawa
+ * avec l'assistance de Claude pour la vérification et la correction du code.
+ *
+ * Prompt utilisé :
+ * "Agis comme un assistant spécialisé en programmation C.
+ * Analyse mon module Storage du projet Sokoban.
+ * Vérifie la logique des fonctions, la gestion des fichiers,
+ * les allocations mémoire et la compatibilité avec grid.h.
+ * Identifie les erreurs et propose des corrections en conservant
+ * autant que possible ma structure et mon code initial.
+ * Explique chaque correction de manière simple et précise."
+ */
+
 #include "storage/storage.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define SCORES_FILE "data/scores.txt"
-#define TEMP_FILE   "data/scores.tmp"
-#define LINE_SIZE   5000
+
+#define SCORES_FILE  "data/scores.txt"
+#define TEMP_FILE    "data/scores.tmp"
+#define BACKUP_FILE  "data/scores.bak"
+#define LINE_SIZE    5000
 
 /* Format d'une ligne : level_id steps pushes time value replay */
 
@@ -76,7 +93,7 @@ Grid *storage_load_level(int level_id)
     rewind(file);
 
     /* Créer la grille avec la fonction de Kholoud */
-    grid = grid_init(rows, cols);
+    grid = grid_create(rows, cols);
 
     if (grid == NULL)
     {
@@ -165,16 +182,16 @@ static int parse_line(const char *line, Score *s, char *replay)
 }
 
 /* Écrire un score sur une ligne */
-static void write_line(FILE *file, const Score *s)
+static int write_line(FILE *file, const Score *s)
 {
     const char *replay = "-";
 
     if (s->replay_moves != NULL && s->replay_moves[0] != '\0')
         replay = s->replay_moves;
 
-    fprintf(file, "%d %d %d %.2f %d %s\n",
-            s->level_id, s->best_steps, s->best_pushes,
-            s->best_time, s->value, replay);
+    return fprintf(file, "%d %d %d %.2f %d %s\n",
+                   s->level_id, s->best_steps, s->best_pushes,
+                   s->best_time, s->value, replay) >= 0;
 }
 
 /* Charger le meilleur score d'un niveau */
@@ -234,6 +251,7 @@ int storage_save_score(const Score *score)
     char replay[4096];
     Score old;
     int found = 0;
+    int has_old_file = 0;
 
     if (score == NULL || score->level_id <= 0)
         return 0;
@@ -252,25 +270,49 @@ int storage_save_score(const Score *score)
             if (!parse_line(line, &old, replay) ||
                 old.level_id != score->level_id)
             {
-                fputs(line, new_file);      /* autre ligne : on la garde */
+                if (fputs(line, new_file) == EOF)
+                {
+                    fclose(old_file);
+                    fclose(new_file);
+                    remove(TEMP_FILE);
+                    return 0;
+                }
             }
             else if (!found)
             {
                 found = 1;
 
                 if (score->value > old.value)
-                    write_line(new_file, score);
-                else
-                    fputs(line, new_file);
+                {
+                    if (!write_line(new_file, score))
+                    {
+                        fclose(old_file);
+                        fclose(new_file);
+                        remove(TEMP_FILE);
+                        return 0;
+                    }
+                }
+                else if (fputs(line, new_file) == EOF)
+                {
+                    fclose(old_file);
+                    fclose(new_file);
+                    remove(TEMP_FILE);
+                    return 0;
+                }
             }
-            /* sinon : doublon du même niveau, on l'ignore */
+            /* Sinon : doublon du même niveau, on l'ignore */
         }
 
         fclose(old_file);
+        has_old_file = 1;
     }
 
-    if (!found)
-        write_line(new_file, score);
+    if (!found && !write_line(new_file, score))
+    {
+        fclose(new_file);
+        remove(TEMP_FILE);
+        return 0;
+    }
 
     if (fclose(new_file) != 0)
     {
@@ -278,9 +320,32 @@ int storage_save_score(const Score *score)
         return 0;
     }
 
-    remove(SCORES_FILE);
+    /* Sauvegarder l'ancien fichier avant son remplacement */
+    if (has_old_file)
+    {
+        remove(BACKUP_FILE);
 
-    return rename(TEMP_FILE, SCORES_FILE) == 0;
+        if (rename(SCORES_FILE, BACKUP_FILE) != 0)
+        {
+            remove(TEMP_FILE);
+            return 0;
+        }
+    }
+
+    /* Remplacer l'ancien fichier par le nouveau */
+    if (rename(TEMP_FILE, SCORES_FILE) != 0)
+    {
+        if (has_old_file)
+            rename(BACKUP_FILE, SCORES_FILE);
+
+        remove(TEMP_FILE);
+        return 0;
+    }
+
+    if (has_old_file)
+        remove(BACKUP_FILE);
+
+    return 1;
 }
 
 /* Libérer la mémoire du replay */

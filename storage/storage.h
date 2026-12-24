@@ -1,3 +1,7 @@
+/*
+ * Fichier réalisé par Saoussan Lhawa.
+ * Déclaration des structures et des fonctions du module Storage.
+ */
 #ifndef STORAGE_H
 #define STORAGE_H
 #include "core/grid.h"
