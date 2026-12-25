@@ -2,7 +2,6 @@
 
 #include "grid.h"
 #include <stdlib.h>
-#include <stdbool.h>
 
 Grid *grid_init(int rows, int cols)
 {
@@ -82,65 +81,30 @@ Grid *grid_clone(const Grid *grid)
     return copy;
 }
 
-bool grid_won(const Grid *grid)
-{
-    if (grid == NULL || grid->matrice == NULL ||
-        grid->nb_targets <= 0) {
-        return false;
-    }
+Position grid_find_player(const Grid* grid){
+    Position pos = {-1, -1};
 
-    if (grid->box_targets != grid->nb_targets) {
-        return false;
-    }
-
-    for (int i = 0; i < grid->rows; i++) {
-        for (int j = 0; j < grid->cols; j++) {
-            if (grid->matrice[i][j] == BOX) {
-                return false;
+    if (grid == NULL || grid->matrice == NULL)
+        return pos;
+    for (int i = 0; i < grid->rows; i++){
+        for (int j = 0; j < grid->cols; j++){
+            if (grid->matrice[i][j] == PLAYER || grid->matrice[i][j] == PLAYER_TARGET){
+                pos.row = i;
+                pos.col = j;
+                return pos;
             }
         }
     }
 
-    return true;
+    return pos;
 }
 
-static bool is_blocked(const Grid *grid, int row, int col)
-{
-    if (row < 0 || row >= grid->rows ||
-        col < 0 || col >= grid->cols) {
-        return true;
-    }
+Cases grid_get_case(const Grid* grid, Position pos){
+    if (grid == NULL || grid->matrice == NULL)
+        return WALL;
+    if (pos.row < 0 || pos.row >= grid->rows ||
+        pos.col < 0 || pos.col >= grid->cols)
+        return WALL;
 
-    return grid->matrice[row][col] == WALL;
+    return grid->matrice[pos.row][pos.col];
 }
-
-bool grid_lost(const Grid *grid)
-{
-    if (grid == NULL || grid->matrice == NULL) {
-        return false;
-    }
-
-    for (int i = 0; i < grid->rows; i++) {
-        for (int j = 0; j < grid->cols; j++) {
-
-            if (grid->matrice[i][j] != BOX) {
-                continue;
-            }
-
-            bool up = is_blocked(grid, i - 1, j);
-            bool down = is_blocked(grid, i + 1, j);
-            bool left = is_blocked(grid, i, j - 1);
-            bool right = is_blocked(grid, i, j + 1);
-
-            if (up && (left || right)) {
-                return true;
-            }
-
-            if (down && (left || right)) {
-                return true;
-            }
-        }
-    }
-
-    return false;
-}  
