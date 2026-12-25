@@ -93,7 +93,7 @@ Grid *storage_load_level(int level_id)
     rewind(file);
 
     /* Créer la grille avec la fonction de Kholoud */
-    grid = grid_create(rows, cols);
+    grid = grid_init(rows, cols);
 
     if (grid == NULL)
     {
