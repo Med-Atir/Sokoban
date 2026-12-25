@@ -88,7 +88,7 @@ void assets_free(Assets *assets)
     SDL_DestroyTexture(assets->tex_player_left);
     SDL_DestroyTexture(assets->tex_player_right);
     SDL_DestroyTexture(assets->tex_player_default);
-D
+    
     if (assets->font != NULL) {
         TTF_CloseFont(assets->font);
     }
