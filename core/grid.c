@@ -19,27 +19,27 @@ Grid *grid_init(int rows, int cols)
     grid->rows = rows;
     grid->cols = cols;
     grid->nb_targets = 0;
-    grid->box_on_targets = 0;
+    grid->box_targets = 0;
 
-    grid->cells = malloc(rows * sizeof(Cases *));
+    grid->matrice = malloc(rows * sizeof(Cases *));
 
-    if (grid->cells == NULL) {
+    if (grid->matrice == NULL) {
         free(grid);
         return NULL;
     }
     for (int i = 0; i < rows; i++) {
-        grid->cells[i] = malloc(cols * sizeof(Cases));
-        if (grid->cells[i] == NULL) {
+        grid->matrice[i] = malloc(cols * sizeof(Cases));
+        if (grid->matrice[i] == NULL) {
             for (int j = 0; j < i; j++) {
-                free(grid->cells[j]);
+                free(grid->matrice[j]);
             }
 
-            free(grid->cells);
+            free(grid->matrice);
             free(grid);
             return NULL;
         }
         for (int j = 0; j < cols; j++) {
-            grid->cells[i][j] = FLOOR;
+            grid->matrice[i][j] = FLOOR;
         }
     }
 
@@ -52,15 +52,15 @@ void grid_free(Grid *grid)
         return;
     }
     for (int i = 0; i < grid->rows; i++) {
-        free(grid->cells[i]);
+        free(grid->matrice[i]);
     }
-    free(grid->cells);
+    free(grid->matrice);
     free(grid);
 }
 
 Grid *grid_clone(const Grid *grid)
 {
-    if (grid == NULL || grid->cells == NULL) {
+    if (grid == NULL || grid->matrice == NULL) {
         return NULL;
     }
 
@@ -71,11 +71,11 @@ Grid *grid_clone(const Grid *grid)
     }
 
     copy->nb_targets = grid->nb_targets;
-    copy->box_on_targets = grid->box_on_targets;
+    copy->box_targets = grid->box_targets;
 
     for (int i = 0; i < grid->rows; i++) {
         for (int j = 0; j < grid->cols; j++) {
-            copy->cells[i][j] = grid->cells[i][j];
+            copy->matrice[i][j] = grid->matrice[i][j];
         }
     }
 
@@ -84,18 +84,18 @@ Grid *grid_clone(const Grid *grid)
 
 bool grid_won(const Grid *grid)
 {
-    if (grid == NULL || grid->cells == NULL ||
+    if (grid == NULL || grid->matrice == NULL ||
         grid->nb_targets <= 0) {
         return false;
     }
 
-    if (grid->box_on_targets != grid->nb_targets) {
+    if (grid->box_targets != grid->nb_targets) {
         return false;
     }
 
     for (int i = 0; i < grid->rows; i++) {
         for (int j = 0; j < grid->cols; j++) {
-            if (grid->cells[i][j] == BOX) {
+            if (grid->matrice[i][j] == BOX) {
                 return false;
             }
         }
@@ -111,19 +111,19 @@ static bool is_blocked(const Grid *grid, int row, int col)
         return true;
     }
 
-    return grid->cells[row][col] == WALL;
+    return grid->matrice[row][col] == WALL;
 }
 
 bool grid_lost(const Grid *grid)
 {
-    if (grid == NULL || grid->cells == NULL) {
+    if (grid == NULL || grid->matrice == NULL) {
         return false;
     }
 
     for (int i = 0; i < grid->rows; i++) {
         for (int j = 0; j < grid->cols; j++) {
 
-            if (grid->cells[i][j] != BOX) {
+            if (grid->matrice[i][j] != BOX) {
                 continue;
             }
 
