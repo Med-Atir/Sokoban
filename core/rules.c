@@ -4,9 +4,8 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
-int rules_in_bounds(const Grid* grid, int row, int col)
-{
-    if (grid == NULL || grid->cells == NULL) {
+int rules_in_bounds(const Grid* grid, int row, int col){
+    if (grid == NULL || grid->matrice == NULL) {
         return 0;
     }
     if (row < 0 || row >= grid->rows ||
@@ -16,8 +15,7 @@ int rules_in_bounds(const Grid* grid, int row, int col)
     return 1;
 }
 
-static int rules_get_delta(Directions dir, int* drow, int* dcol)
-{
+static int rules_get_delta(Directions dir, int* drow, int* dcol){
     *drow = 0;
     *dcol = 0;
     switch (dir) {
@@ -44,16 +42,15 @@ static int rules_get_delta(Directions dir, int* drow, int* dcol)
     return 1;
 }
 
-int rules_can_move(const Grid* grid, Position pos, Directions dir)
-{
+int rules_can_move(const Grid* grid, Position pos, Directions dir){
     if (!rules_in_bounds(grid, pos.row, pos.col)) {
         return 0;
     }
-    if (grid->cells[pos.row] == NULL) {
+    if (grid->matrice[pos.row] == NULL) {
         return 0;
     }
-    Cases current = grid->cells[pos.row][pos.col];
-    if (current != PLAYER && current != PLAYER_ON_TARGET) {
+    Cases current = grid->matrice[pos.row][pos.col];
+    if (current != PLAYER && current != PLAYER_TARGET) {
         return 0;
     }
     int drow;
@@ -66,23 +63,23 @@ int rules_can_move(const Grid* grid, Position pos, Directions dir)
     if (!rules_in_bounds(grid, next_row, next_col)) {
         return 0;
     }
-    if (grid->cells[next_row] == NULL) {
+    if (grid->matrice[next_row] == NULL) {
         return 0;
     }
-    Cases next = grid->cells[next_row][next_col];
+    Cases next = grid->matrice[next_row][next_col];
     if (next == FLOOR || next == TARGET) {
         return 1;
     }
-    if (next == BOX || next == BOX_ON_TARGET) {
+    if (next == BOX || next == BOX_TARGET) {
         int box_row = next_row + drow;
         int box_col = next_col + dcol;
         if (!rules_in_bounds(grid, box_row, box_col)) {
             return 0;
         }
-        if (grid->cells[box_row] == NULL) {
+        if (grid->matrice[box_row] == NULL) {
             return 0;
         }
-        Cases destination = grid->cells[box_row][box_col];
+        Cases destination = grid->matrice[box_row][box_col];
         if (destination == FLOOR || destination == TARGET) {
             return 1;
         }
@@ -91,9 +88,7 @@ int rules_can_move(const Grid* grid, Position pos, Directions dir)
     return 0;
 }
 
-int rules_move(Grid* grid, Position* player_pos,
-               Directions dir, int* pushed_box)
-{
+int rules_move(Grid* grid, Position* player_pos,Directions dir, int* pushed_box){
     if (pushed_box != NULL) {
         *pushed_box = 0;
     }
@@ -115,29 +110,29 @@ int rules_move(Grid* grid, Position* player_pos,
     int next_row = old_row + drow;
     int next_col = old_col + dcol;
 
-    Cases current = grid->cells[old_row][old_col];
-    Cases next = grid->cells[next_row][next_col];
+    Cases current = grid->matrice[old_row][old_col];
+    Cases next = grid->matrice[next_row][next_col];
 
-    if (next == BOX || next == BOX_ON_TARGET) {
+    if (next == BOX || next == BOX_TARGET) {
 
         int box_row = next_row + drow;
         int box_col = next_col + dcol;
 
-        Cases destination = grid->cells[box_row][box_col];
+        Cases destination = grid->matrice[box_row][box_col];
 
         if (destination == TARGET) {
-            grid->cells[box_row][box_col] = BOX_ON_TARGET;
-            grid->box_on_targets++;
+            grid->matrice[box_row][box_col] = BOX_TARGET;
+            grid->box_targets++;
         } else {
-            grid->cells[box_row][box_col] = BOX;
+            grid->matrice[box_row][box_col] = BOX;
         }
-        if (next == BOX_ON_TARGET) {
-            grid->box_on_targets--;
+        if (next == BOX_TARGET) {
+            grid->box_targets--;
         }
-        if (next == BOX_ON_TARGET) {
-            grid->cells[next_row][next_col] = PLAYER_ON_TARGET;
+        if (next == BOX_TARGET) {
+            grid->matrice[next_row][next_col] = PLAYER_TARGET;
         } else {
-            grid->cells[next_row][next_col] = PLAYER;
+            grid->matrice[next_row][next_col] = PLAYER;
         }
 
         *pushed_box = 1;
@@ -146,15 +141,15 @@ int rules_move(Grid* grid, Position* player_pos,
     else if (next == FLOOR || next == TARGET) {
 
         if (next == TARGET) {
-            grid->cells[next_row][next_col] = PLAYER_ON_TARGET;
+            grid->matrice[next_row][next_col] = PLAYER_TARGET;
         } else {
-            grid->cells[next_row][next_col] = PLAYER;
+            grid->matrice[next_row][next_col] = PLAYER;
         }
     }
-    if (current == PLAYER_ON_TARGET) {
-        grid->cells[old_row][old_col] = TARGET;
+    if (current == PLAYER_TARGET) {
+        grid->matrice[old_row][old_col] = TARGET;
     } else {
-        grid->cells[old_row][old_col] = FLOOR;
+        grid->matrice[old_row][old_col] = FLOOR;
     }
 
     player_pos->row = next_row;
@@ -163,9 +158,7 @@ int rules_move(Grid* grid, Position* player_pos,
     return 1;
 }
 
-int rules_apply_sequence(Grid* grid, Position* player_pos,
-                         const char* moves)
-{
+int rules_apply_sequence(Grid* grid, Position* player_pos,const char* moves){
     if (grid == NULL || player_pos == NULL || moves == NULL) {
         return 0;
     }
@@ -204,12 +197,62 @@ int rules_apply_sequence(Grid* grid, Position* player_pos,
     return 1;
 }
 
-int rules_won(const Grid* grid)
-{
-    return grid_won(grid) ? 1 : 0;
+int rules_won(const Grid* grid){
+    if (grid == NULL || grid->matrice == NULL ||
+        grid->nb_targets <= 0) {
+        return 0;
+    }
+    if (grid->box_targets != grid->nb_targets) {
+        return 0;
+    }
+    for (int i = 0; i < grid->rows; i++) {
+        if (grid->matrice[i] == NULL) {
+            return 0;
+        }
+        for (int j = 0; j < grid->cols; j++) {
+            if (grid->matrice[i][j] == BOX) {
+                return 0;
+            }
+        }
+    }
+
+    return 1;
 }
 
 int rules_lost(const Grid* grid)
 {
-    return grid_lost(grid) ? 1 : 0;
+    if (grid == NULL || grid->matrice == NULL) {
+        return 0;
+    }
+    for (int i = 0; i < grid->rows; i++) {
+        if (grid->matrice[i] == NULL) {
+            return 0;
+        }
+        for (int j = 0; j < grid->cols; j++) {
+            if (grid->matrice[i][j] != BOX) {
+                continue;
+            }
+
+            int up = !rules_in_bounds(grid, i - 1, j) ||
+                     grid->matrice[i - 1][j] == WALL;
+
+            int down = !rules_in_bounds(grid, i + 1, j) ||
+                       grid->matrice[i + 1][j] == WALL;
+
+            int left = !rules_in_bounds(grid, i, j - 1) ||
+                       grid->matrice[i][j - 1] == WALL;
+
+            int right = !rules_in_bounds(grid, i, j + 1) ||
+                        grid->matrice[i][j + 1] == WALL;
+
+            if (up && (left || right)) {
+                return 1;
+            }
+            if (down && (left || right)) {
+                return 1;
+            }
+        }
+    }
+
+    return 0;
 }
