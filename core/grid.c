@@ -1,3 +1,5 @@
+//Ce fichier est écrit purement par : Khouloud NASSEF 
+
 #include "grid.h"
 #include <stdlib.h>
 #include <stdbool.h>

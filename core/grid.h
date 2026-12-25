@@ -1,3 +1,4 @@
+//Ce fichier est écrit purement par : Khouloud NASSEF 
 
 #ifndef GRID_H
 #define GRID_H
