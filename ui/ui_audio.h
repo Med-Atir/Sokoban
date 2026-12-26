@@ -14,8 +14,8 @@ typedef enum {
 } SoundEffect;
 
 typedef struct {
-    SDL_AudioStream *stream;
-    SDL_AudioSpec spec;
+    SDL_AudioStream *streams[SFX_COUNT]; /* Correction : Claude (Claude Code) - un flux par son : un son ne coupe plus les autres */
+    SDL_AudioSpec    specs[SFX_COUNT];   /* Correction : Claude (Claude Code) - le format propre a chaque .wav */
     Uint8  *buffers[SFX_COUNT];
     Uint32  lengths[SFX_COUNT];
     bool    muted;

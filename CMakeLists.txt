@@ -82,3 +82,10 @@ target_link_libraries(Sokoban PRIVATE
 if(UNIX)
     target_link_libraries(Sokoban PRIVATE m)
 endif()
+
+# Correction : Claude (Claude Code) - copie assets/ et cree data/ a cote de l'executable
+add_custom_command(TARGET Sokoban POST_BUILD
+        COMMAND ${CMAKE_COMMAND} -E copy_directory
+        ${CMAKE_SOURCE_DIR}/assets $<TARGET_FILE_DIR:Sokoban>/assets
+        COMMAND ${CMAKE_COMMAND} -E make_directory $<TARGET_FILE_DIR:Sokoban>/data
+)

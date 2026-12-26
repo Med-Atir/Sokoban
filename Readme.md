@@ -37,7 +37,7 @@ Sokoban/
 │   ├── [Houssein] ui_menus.h / ui_menus.c   # Menus, sélection de niveau, Scores et lecteur Replay
 │   └── [Houssein] ui_audio.h / ui_audio.c # Gestion des effets sonores (.wav)
 ├── assets/                                  # Ressources statiques du jeu
-│   ├── [Kholoud & Saousan] levels/          # Cartes de niveaux (level_01.txt, level_02.txt, ...)
+│   ├── [Kholoud & Saousan] levels/          # Cartes de niveaux (level_01.txt, level_02.txt, ...) — level_01/02 redessinés et level_06 à level_10 ajoutés par Claude (Claude Code)
 │   ├── [Douae]             img/             # Sprites du jeu (.bmp)
 │   ├── [Houssein]          fonts/           # Polices de caractères (.ttf)
 │   └── [Houssein]          sfx/             # Sons (.wav)
@@ -65,7 +65,7 @@ Sokoban/
 - **Responsabilités :**
   - Structure centrale **`Game_State`**, gestion des états de partie (**`GameStatus`** : en cours, pause, victoire, blocage), chronomètre, chargement/destruction d'une partie (`game_init(level)` / `game_destroy`) et boucle principale (`main.c`).
   - Pile dynamique **`Pile`** (`filo`, `MvtCellule`), mécanisme complet **Undo / Redo** avec gestion des quotas et export de l'historique en chaîne de coups (`to_string` / `game_replay`).
-  - File dynamique **`BfsFile`** (`fifo`, `BfsCellule`), table des états visités (`Visited`) et solveur **BFS** pour le calcul d'indice (*Hint*) et de la solution optimale (`bfs_solve`, `get_hint`).
+  - File dynamique **`BfsFile`** (`fifo`, `BfsCellule`), table des états visités (`Visited`) et solveur **BFS** pour le calcul d'indice (*Hint*) et de la solution optimale (`optimal`, `bfs_hint`). <!-- Correction : Claude (Claude Code) - noms alignes sur le code -->
   - Configuration de la compilation commune (`CMakeLists.txt`) et vérification mémoire (Valgrind / ASan).
 
 ### Kholoud : Moteur de grille & Règles du jeu (`core/`)
@@ -94,8 +94,8 @@ Sokoban/
 - **Fichiers :** `ui_menus.h/.c`, `ui_hud.h/.c`, `ui_audio.h/.c`
 - **Responsabilités :**
   - Affichage du **HUD en jeu** (pas, poussées, chronomètre, quotas d'Undos et Hints restants).
-  - Écrans de navigation : menu principal, sélection de niveau, écran d'aide/commandes, menu Pause, écran de Victoire et tableau des meilleurs scores par niveau.
-  - Lecteur pas-à-pas (lecture, pause, vitesse) pour visualiser le **Replay** d'un record et la **Solution optimale** après victoire.
+  - Écrans de navigation : menu principal, sélection de niveau, menu Pause, écran de Victoire et tableau des meilleurs scores par niveau.
+  - Lecteur pas-à-pas (lecture, pause) pour visualiser le **Replay** d'un record et la **Solution optimale** après victoire.
   - Chargement et lecture des effets sonores `.wav` (pas, poussée, victoire, undo, erreur).
 
 ---
@@ -156,19 +156,19 @@ Sokoban/
 | **Mohammed** | `core/stack.h` | `char* to_string(Pile p);` | Retourne une chaîne `'U'/'D'/'L'/'R'` allouée dynamiquement (à `free`) | Requis |
 | **Mohammed** | `core/stack.h` | `int pile_taille(const Pile p);` | Accesseur encapsulant `p->taille` (`0` si `NULL`) | Optionnel |
 | **Mohammed** | `core/stack.h` | `const MvtCellule* pile_sommet(const Pile p);` | Lit le sommet avant `depiler()` pour `game_undo` / `game_redo` | Optionnel (utile) |
-| **Mohammed** | `core/bfs.h` | `char* bfs_solve(const Grid* start);` | Retourne la solution optimale `'U'/'D'/'L'/'R'` (à `free`) ou `NULL` | Requis |
-| **Mohammed** | `core/bfs.h` | `Directions get_hint(const Grid* start);` | Retourne la première direction de la solution optimale | Requis |
-| **Mohammed** | `core/bfs.h` | `file_init`, `file_vide`, `file_enfiler`, `file_defiler`, `file_destroy` | Opérations sur la file FIFO interne au BFS | Interne (`static` ou tests) |
-| **Mohammed** | `core/bfs.h` | `visited_init`, `visited_contains`, `visited_insert`, `visited_free` | Opérations sur la table de hachage `Visited` | Interne (`static` ou tests) |
+| **Mohammed** | `core/bfs.h` | `char* optimal(const Grid* grid);` | Retourne la solution optimale `'U'/'D'/'L'/'R'` (à `free`) ou `NULL` | Requis |
+| **Mohammed** | `core/bfs.h` | `Directions bfs_hint(const Grid* grid);` | Retourne la première direction de la solution optimale | Requis |
+| **Mohammed** | `core/bfs.h` | `bfs_init`, `bfs_vide`, `enfiler`, `defiler`, `bfs_destroy` | Opérations sur la file FIFO interne au BFS | Interne (`static` ou tests) |
+| **Mohammed** | `core/bfs.h` | `visited_init`, `visited_countains`, `visited_insert`, `visited_destroy` | Opérations sur la table de hachage `Visited` | Interne (`static` ou tests) |
 | **Mohammed** | `core/game.h` | `Game_State* game_init(int level);` | Alloue `Game_State`, charge `level` via `storage_load_level`, localise le joueur (`grid_find_player`), initialise piles et compteurs (`NULL` si échec ou joueur absent) | Requis |
 | **Mohammed** | `core/game.h` | `void game_time_update(Game_State* game, double dt);` | Incrémente `game->time` lorsque `status == PLAYING` | Requis |
 | **Mohammed** | `core/game.h` | `int game_move(Game_State* game, Directions dir);` | Valide et exécute un coup, empile l'ancienne position dans Undo, vide Redo, vérifie victoire/deadlock | Requis |
 | **Mohammed** | `core/game.h` | `int game_undo(Game_State* game);` | Annule le dernier coup (si quota restant) et empile dans Redo | Requis |
 | **Mohammed** | `core/game.h` | `int game_redo(Game_State* game);` | Rétablit le dernier coup annulé et empile dans Undo | Requis |
-| **Mohammed** | `core/game.h` | `char* game_get_optimal_chemin(const Game_State* game);` | Retourne la solution optimale via `bfs_solve()` (chaîne allouée dynamiquement, **à `free` par l'appelant**) | Requis |
+| **Mohammed** | `core/game.h` | `char* game_get_optimal_chemin(const Game_State* game);` | Retourne la solution optimale via `optimal()` (chaîne allouée dynamiquement, **à `free` par l'appelant**) | Requis |
 | **Mohammed** | `core/game.h` | `int game_step_play(Game_State* state, const char* moves, int step_idx);` | Avance d'un coup pour le lecteur Replay / Solution optimale | Requis |
 | **Mohammed** | `core/game.h` | `int game_best_save(const Game_State* game);` | Exporte `undo_pile` via `to_string()` (ou `game_replay`) et sauvegarde si nouveau record | Requis |
-| **Mohammed** | `core/game.h` | `Directions game_hint(Game_State* game);` | Appelle `get_hint()` si quota > 0 et met à jour `hint_dir` | Requis |
+| **Mohammed** | `core/game.h` | `Directions game_hint(Game_State* game);` | Appelle `bfs_hint()` si quota > 0 et met à jour `hint_dir` | Requis |
 | **Mohammed** | `core/game.h` | `int game_reset(Game_State* game);` | Recharge le niveau courant et remet à zéro les piles/compteurs | Requis |
 | **Mohammed** | `core/game.h` | `void game_pause(Game_State* game);` | Bascule entre `PLAYING` et `PAUSE` | Requis |
 | **Mohammed** | `core/game.h` | `char* game_replay(const Game_State* game);` | Retourne une chaîne `'U'/'D'/'L'/'R'` des coups effectués (allouée dynamiquement, **à `free` par l'appelant**) | Requis |
@@ -183,14 +183,16 @@ Sokoban/
 | **Douae** | `ui/ui_board.h` | `void ui_board_compute_layout(const Grid* grid, int win_w, int win_h, SDL_FRect* rect, float* tile_size);` | Calcule la mise à l'échelle et le centrage dynamique du plateau | Requis |
 | **Douae** | `ui/ui_board.h` | `void ui_board_render(SDL_Renderer* r, const Assets* a, const Game_State* s, int win_w, int win_h);` | Dessine le plateau, le joueur orienté et l'indicateur *Hint* | Requis |
 | **Douae** | `ui/ui_board.h` | `void ui_board_handle_event(const SDL_Event* e, Game_State* s, AudioBank* audio);` | Capte les entrées clavier en jeu et appelle `game_*` + `ui_audio_play` | Requis |
-| **Houssein** | `ui/ui_hud.h` | `void ui_hud_render(SDL_Renderer* r, const Assets* a, const Game_State* s, int win_w, int win_h);` | Dessine pas, poussées, chrono et quotas Undo/Hint | Requis |
-| **Houssein** | `ui/ui_menus.h` | `void ui_menus_render_main(...)` / `..._levels(...)` / `..._help(...)` | Affiche Menu principal, Sélection de niveau et Aide/commandes | Requis |
-| **Houssein** | `ui/ui_menus.h` | `void ui_menus_render_pause(...)` / `..._victory(...)` / `..._scores(...)` | Affiche Pause, Victoire (avec accès Solution optimale) et Records | Requis |
-| **Houssein** | `ui/ui_menus.h` | `void ui_menus_render_replay_controls(...);` | Contrôles du lecteur pas-à-pas (lecture, pause, vitesse) | Requis |
-| **Houssein** | `ui/ui_menus.h` | `int ui_menus_handle_event(const SDL_Event* e, AppScreen* screen, Game_State** s);` | Gère la navigation, le changement de niveau (`game_destroy` + `game_init`), le Replay et la Solution optimale | Requis |
+| **Houssein** | `ui/ui_hud.h` | `void ui_hud_update(HUD* hud, SDL_Renderer* r, const Game_State* s);` / `void ui_hud_render(const HUD* hud, SDL_Renderer* r);` | Dessine pas, poussées, chrono et quotas Undo/Hint | Requis |
+| **Houssein** | `ui/ui_menus.h` | `void ui_MENU_MAIN(...)` / `ui_MENU_LEVELS(...)` / `ui_MENU_Play(...)` | Affiche Menu principal, Sélection de niveau et barre de jeu | Requis |
+| **Houssein** | `ui/ui_menus.h` | `void ui_MENU_PAUSE(...)` / `ui_MENU_WIN(...)` / `ui_MENU_SCORES(...)` | Affiche Pause, Victoire (avec accès Solution optimale) et Records | Requis |
+| **Houssein** | `ui/ui_menus.h` | `void ui_MENU_REPLAY(...);` / `void ui_menus_update_replay(...);` | Contrôles du lecteur pas-à-pas (lecture, pause) | Requis |
+| **Houssein** | `ui/ui_menus.h` | `int ui_menus_handle_event(const SDL_Event* e, SDL_Renderer* r, MenuState* menu, Game_State** s, AudioBank* audio);` | Gère la navigation, le changement de niveau (`game_destroy` + `game_init`), le Replay et la Solution optimale | Requis |
 | **Houssein** | `ui/ui_audio.h` | `int ui_audio_init(AudioBank* audio);` | Initialise l'audio SDL3 et charge les fichiers `.wav` de `assets/sfx/` | Requis |
-| **Houssein** | `ui/ui_audio.h` | `void ui_audio_play(const AudioBank* audio, SoundId id);` | Joue un effet sonore (pas, poussée, victoire, undo, erreur) | Requis |
-| **Houssein** | `ui/ui_audio.h` | `void ui_audio_free(AudioBank* audio);` | Libère les buffers audio et ferme le périphérique | Requis |
+| **Houssein** | `ui/ui_audio.h` | `void ui_audio_play(AudioBank* audio, SoundEffect sfx);` | Joue un effet sonore (pas, poussée, blocage, victoire, clic) | Requis |
+| **Houssein** | `ui/ui_audio.h` | `void ui_audio_destroy(AudioBank* audio);` | Libère les buffers audio et ferme le périphérique | Requis |
+
+<!-- Correction : Claude (Claude Code) - noms alignes sur le code -->
 
 *(Notes importantes :*
 - *Pour **changer de niveau**, détruire la partie courante avec `game_destroy(game)` puis initialiser le nouveau niveau avec `game = game_init(level)`.*

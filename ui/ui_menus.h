@@ -28,6 +28,8 @@ typedef struct {
     int replay_step;
     bool replay_playing;
     double replay_timer;
+    bool replay_from_game;      // Correction : Claude (Claude Code) - Replay lance en cours de partie : on revient au jeu en quittant
+    char score_lines[10][96];   // Correction : Claude (Claude Code) - scores lus une fois a l'ouverture, pas a chaque image
 } MenuState;
 
 int  ui_menus_init(MenuState *menu, TTF_Font *font, SDL_Texture *bg);
