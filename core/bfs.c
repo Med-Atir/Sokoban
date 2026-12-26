@@ -7,6 +7,8 @@
 #include <string.h>
 #include <stdlib.h>
 
+#define BFS_MAX_STATES 300000 // Correction : Claude (Claude Code) - limite anti-blocage du BFS
+
 static unsigned long long hash_bfs(const Grid* grid) {
     if (grid == NULL || grid->matrice == NULL)
         return 0;
@@ -113,6 +115,11 @@ char* optimal(const Grid* grid) {// this method has been fixed by ai: gemini ( a
     }
     const Directions dir[4] = {UP,DOWN,LEFT,RIGHT};
     while (!bfs_vide(f)) {
+        if (v->nb > BFS_MAX_STATES) { // Correction : Claude (Claude Code) - niveau trop dur : pas de solution au lieu de geler le jeu
+            visited_destroy(v);
+            bfs_destroy(f);
+            return NULL;
+        }
         BfsCellule* current = f->head;
         size_t len = strlen(current->chemin);
         Position pos = grid_find_player(current->grid);

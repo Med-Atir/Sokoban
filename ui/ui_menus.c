@@ -93,8 +93,25 @@ int ui_menus_init(MenuState *menu, TTF_Font *font, SDL_Texture *bg) {
     menu->replay_step = 0;
     menu->replay_playing = false;
     menu->replay_timer = 0.0;
+    menu->replay_from_game = false; // Correction : Claude (Claude Code)
 
     return 1;
+}
+
+/* Correction : Claude (Claude Code) - lit les records une seule fois, a l'ouverture du menu Scores */
+static void load_score_lines(MenuState *menu) {
+    int max_show = (menu->total_levels > 10) ? 10 : menu->total_levels;
+    for (int i = 0; i < max_show; i++) {
+        Score sc = { 0 };
+        if (storage_load_score(i + 1, &sc)) {
+            snprintf(menu->score_lines[i], sizeof(menu->score_lines[i]),
+                     "Level %d : %d pas | %d poussees | %.1f s",
+                     i + 1, sc.best_steps, sc.best_pushes, sc.best_time);
+            storage_free_score(&sc);
+        } else {
+            snprintf(menu->score_lines[i], sizeof(menu->score_lines[i]), "Level %d : Aucun record", i + 1);
+        }
+    }
 }
 
 /* 5. menu Main */
@@ -125,7 +142,7 @@ void ui_MENU_LEVELS(SDL_Renderer *r, const MenuState *menu) {
 
         float w = 150.0f, h = 50.0f, gap = 10.0f;
         float start_x = ((float)win_w - (5.0f * w + 4.0f * gap)) / 2.0f;
-        float start_y = 140.0f;
+        float start_y = (float)win_h * 0.35f; // Correction : Claude (Claude Code) - boutons sous l'etoile du fond
         char tex[32];
         SDL_FRect btn_level;
 
@@ -249,20 +266,10 @@ void ui_MENU_SCORES(SDL_Renderer *r, const MenuState *menu) {
         }
 
         int max_show = (menu->total_levels > 10) ? 10 : menu->total_levels;
-        char ligne[96];
 
         for (int i = 0; i < max_show; i++) {
-            Score sc = { 0 };
-            if (storage_load_score(i + 1, &sc)) {
-                snprintf(ligne, sizeof(ligne), "Level %d : %d pas | %d poussees | %.1f s",
-                         i + 1, sc.best_steps, sc.best_pushes, sc.best_time);
-                storage_free_score(&sc);
-            } else {
-                snprintf(ligne, sizeof(ligne), "Level %d : Aucun record", i + 1);
-            }
-
-            SDL_FRect box = { ((float)win_w - 520.0f) / 2.0f, 70.0f + i * 44.0f, 520.0f, 36.0f };
-            cree_button(r, menu->font, box, ligne);
+            SDL_FRect box = { ((float)win_w - 680.0f) / 2.0f, (float)win_h * 0.30f + i * 44.0f, 680.0f, 36.0f }; // Correction : Claude (Claude Code) - sous l'etoile du fond, assez large pour "Level 10" et les grands nombres
+            cree_button(r, menu->font, box, menu->score_lines[i]); // Correction : Claude (Claude Code) - lignes deja chargees
         }
 
         cree_button(r, menu->font, get_back_rect(win_h), "Retour");
@@ -320,6 +327,7 @@ int ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, 
                 menu->type = MENU_LEVELS;
                 handled = 1;
             } else if (detect_clic(btn_Scores_, mx, my)) {
+                load_score_lines(menu); // Correction : Claude (Claude Code)
                 menu->type = MENU_SCORES;
                 handled = 1;
             }
@@ -327,7 +335,7 @@ int ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, 
         else if (menu->type == MENU_LEVELS) {
             float w = 150.0f, h = 50.0f, gap = 10.0f;
             float start_x = ((float)win_w - (5.0f * w + 4.0f * gap)) / 2.0f;
-            float start_y = 140.0f;
+            float start_y = (float)win_h * 0.35f; // Correction : Claude (Claude Code) - meme position que l'affichage
 
             for (int i = 0; i < menu->total_levels && !handled; i++) {
                 int col = i % 5;
@@ -371,10 +379,18 @@ int ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, 
                             game_hint(*state);
                             break;
                         case 4:
-                            if (menu->replay_moves) free(menu->replay_moves);
+                            free(menu->replay_moves);
                             menu->replay_moves = game_replay(*state);
                             if (menu->replay_moves) {
+                                /* Correction : Claude (Claude Code) - le reset ne doit pas rendre les quotas ni remettre le chrono a 0 */
+                                double time_kept = (*state)->time;
+                                int undo_kept = (*state)->undo_remaining;
+                                int hint_kept = (*state)->hint_remaining;
                                 game_reset(*state);
+                                (*state)->time = time_kept;
+                                (*state)->undo_remaining = undo_kept;
+                                (*state)->hint_remaining = hint_kept;
+                                menu->replay_from_game = true;
                                 menu->replay_step = 0;
                                 menu->replay_playing = true;
                                 menu->replay_timer = 0.0;
@@ -416,16 +432,17 @@ int ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, 
                 if (next <= menu->total_levels) {
                     game_destroy(*state);
                     *state = game_init(next);
-                    menu->type = MENU_PLAY;
+                    menu->type = (*state != NULL) ? MENU_PLAY : MENU_MAIN; // Correction : Claude (Claude Code) - niveau non charge : retour au menu
                 } else {
                     menu->type = MENU_MAIN;
                 }
                 handled = 1;
             } else if (detect_clic(rects[1], mx, my)) {
-                if (menu->replay_moves) free(menu->replay_moves);
-                game_reset(*state);
-                menu->replay_moves = game_get_optimal_chemin(*state);
+                free(menu->replay_moves);
+                menu->replay_moves = game_get_optimal_chemin(*state); // Correction : Claude (Claude Code) - avant le reset, tant que status == WON
                 if (menu->replay_moves) {
+                    game_reset(*state);
+                    menu->replay_from_game = false;
                     menu->replay_step = 0;
                     menu->replay_playing = true;
                     menu->replay_timer = 0.0;
@@ -452,11 +469,18 @@ int ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, 
                 handled = 1;
             } else if (detect_clic(rects[1], mx, my)) {
                 menu->replay_playing = false;
+                menu->type = MENU_MAIN;
+                /* Correction : Claude (Claude Code) - Replay lance en jeu : on rejoue la fin d'un coup et on reprend la partie */
+                if (menu->replay_from_game && state && *state && menu->replay_moves) {
+                    while (game_step_play(*state, menu->replay_moves, menu->replay_step))
+                        menu->replay_step++;
+                    menu->type = MENU_PLAY;
+                }
+                menu->replay_from_game = false;
                 if (menu->replay_moves) {
                     free(menu->replay_moves);
                     menu->replay_moves = NULL;
                 }
-                menu->type = MENU_MAIN;
                 handled = 1;
             }
         }

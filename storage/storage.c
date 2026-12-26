@@ -22,7 +22,6 @@
 #define SCORES_FILE  "data/scores.txt"
 #define TEMP_FILE    "data/scores.tmp"
 #define BACKUP_FILE  "data/scores.bak"
-#define LINE_SIZE    5000
 
 /* Format d'une ligne : level_id steps pushes time value replay */
 
@@ -173,12 +172,67 @@ Grid *storage_load_level(int level_id)
     return grid;
 }
 
-/* Lire une ligne du fichier des scores : 1 si elle est valide */
-static int parse_line(const char *line, Score *s, char *replay)
+/* Correction : Claude (Claude Code) - lit une ligne entiere quelle que soit sa longueur
+ * (l'ancien tampon de 5000 octets coupait les longs replays). Chaine a liberer avec free().
+ * Renvoie NULL a la fin du fichier ; *failed vaut 1 si la memoire a manque. */
+static char *read_line(FILE *file, int *failed)
 {
-    return sscanf(line, "%d %d %d %lf %d %4095s",
-                  &s->level_id, &s->best_steps, &s->best_pushes,
-                  &s->best_time, &s->value, replay) == 6;
+    size_t cap = 256;
+    size_t len = 0;
+    int c = EOF;
+    char *buf = malloc(cap);
+
+    *failed = 0;
+    if (buf == NULL)
+    {
+        *failed = 1;
+        return NULL;
+    }
+
+    while ((c = fgetc(file)) != EOF)
+    {
+        if (len + 1 >= cap)
+        {
+            char *bigger = realloc(buf, cap * 2);
+            if (bigger == NULL)
+            {
+                free(buf);
+                *failed = 1;
+                return NULL;
+            }
+            buf = bigger;
+            cap *= 2;
+        }
+        buf[len++] = (char)c;
+        if (c == '\n')
+            break;
+    }
+
+    if (len == 0)
+    {
+        free(buf);
+        return NULL;
+    }
+
+    buf[len] = '\0';
+    return buf;
+}
+
+/* Lire une ligne du fichier des scores : 1 si elle est valide.
+ * Correction : Claude (Claude Code) - le replay n'est plus copie dans un tableau de 4096 :
+ * on renvoie sa position et sa longueur dans la ligne. */
+static int parse_line(const char *line, Score *s, const char **replay, size_t *replay_len)
+{
+    int offset = 0;
+
+    if (sscanf(line, "%d %d %d %lf %d %n",
+               &s->level_id, &s->best_steps, &s->best_pushes,
+               &s->best_time, &s->value, &offset) != 5 || offset == 0)
+        return 0;
+
+    *replay = line + offset;
+    *replay_len = strcspn(*replay, " \t\r\n");
+    return *replay_len > 0;
 }
 
 /* Écrire un score sur une ligne */
@@ -198,8 +252,10 @@ static int write_line(FILE *file, const Score *s)
 int storage_load_score(int level_id, Score *score)
 {
     FILE *file;
-    char line[LINE_SIZE];
-    char replay[4096];
+    char *line;
+    const char *replay;
+    size_t replay_len;
+    int failed = 0;
     Score read;
 
     if (score == NULL || level_id <= 0)
@@ -213,26 +269,33 @@ int storage_load_score(int level_id, Score *score)
     if (file == NULL)
         return 0;
 
-    while (fgets(line, sizeof(line), file) != NULL)
+    /* Correction : Claude (Claude Code) - lignes de longueur quelconque */
+    while ((line = read_line(file, &failed)) != NULL)
     {
-        if (!parse_line(line, &read, replay) || read.level_id != level_id)
+        if (!parse_line(line, &read, &replay, &replay_len) || read.level_id != level_id)
+        {
+            free(line);
             continue;
+        }
 
         read.replay_moves = NULL;
 
-        if (strcmp(replay, "-") != 0)
+        if (!(replay_len == 1 && replay[0] == '-'))
         {
-            read.replay_moves = malloc(strlen(replay) + 1);
+            read.replay_moves = malloc(replay_len + 1);
 
             if (read.replay_moves == NULL)
             {
+                free(line);
                 fclose(file);
                 return 0;
             }
 
-            strcpy(read.replay_moves, replay);
+            memcpy(read.replay_moves, replay, replay_len);
+            read.replay_moves[replay_len] = '\0';
         }
 
+        free(line);
         *score = read;
         fclose(file);
         return 1;
@@ -247,8 +310,10 @@ int storage_save_score(const Score *score)
 {
     FILE *old_file;
     FILE *new_file;
-    char line[LINE_SIZE];
-    char replay[4096];
+    char *line;
+    const char *replay;
+    size_t replay_len;
+    int failed = 0;
     Score old;
     int found = 0;
     int has_old_file = 0;
@@ -265,13 +330,15 @@ int storage_save_score(const Score *score)
 
     if (old_file != NULL)
     {
-        while (fgets(line, sizeof(line), old_file) != NULL)
+        /* Correction : Claude (Claude Code) - lignes de longueur quelconque */
+        while ((line = read_line(old_file, &failed)) != NULL)
         {
-            if (!parse_line(line, &old, replay) ||
+            if (!parse_line(line, &old, &replay, &replay_len) ||
                 old.level_id != score->level_id)
             {
                 if (fputs(line, new_file) == EOF)
                 {
+                    free(line);
                     fclose(old_file);
                     fclose(new_file);
                     remove(TEMP_FILE);
@@ -286,6 +353,7 @@ int storage_save_score(const Score *score)
                 {
                     if (!write_line(new_file, score))
                     {
+                        free(line);
                         fclose(old_file);
                         fclose(new_file);
                         remove(TEMP_FILE);
@@ -294,6 +362,7 @@ int storage_save_score(const Score *score)
                 }
                 else if (fputs(line, new_file) == EOF)
                 {
+                    free(line);
                     fclose(old_file);
                     fclose(new_file);
                     remove(TEMP_FILE);
@@ -301,10 +370,18 @@ int storage_save_score(const Score *score)
                 }
             }
             /* Sinon : doublon du même niveau, on l'ignore */
+            free(line);
         }
 
         fclose(old_file);
         has_old_file = 1;
+
+        if (failed) /* Correction : Claude (Claude Code) - memoire insuffisante : on garde l'ancien fichier intact */
+        {
+            fclose(new_file);
+            remove(TEMP_FILE);
+            return 0;
+        }
     }
 
     if (!found && !write_line(new_file, score))

@@ -220,6 +220,16 @@ void ui_board_handle_event(const SDL_Event *e, Game_State *s, AudioBank *audio)
         return;
     }
 
+    /* Correction : Claude (Claude Code) - apres un blocage (LOST), seuls Undo (U) et Reset (N) restent possibles */
+    if (s->status == LOST) {
+        if (!e->key.repeat && sc == SDL_SCANCODE_U) {
+            game_undo(s);
+        } else if (!e->key.repeat && sc == SDL_SCANCODE_N) {
+            game_reset(s);
+        }
+        return;
+    }
+
     /* Toutes les autres actions n'ont de sens que pendant la partie */
     if (s->status != PLAYING) {
         return;

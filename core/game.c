@@ -143,7 +143,6 @@ int game_redo(Game_State* game) {
         game->status = WON;
     else if (rules_lost(game->grid))
         game->status = LOST;
-    game->undo_remaining++;
     return 1;
 }
 Directions switch_dir(char c) {
@@ -207,7 +206,7 @@ void game_pause(Game_State* game) {
         game->status = PAUSE;
 }
 char* game_replay(const Game_State* game) {// cette fonction fournit une chaine U L R ...etc pour refaire les mouvements exactes
-    if (game == NULL || game->status != WON || game->undo_pile == NULL)
+    if (game == NULL || game->undo_pile == NULL) // Correction : Claude (Claude Code) - plus besoin de WON : le bouton Replay marche en cours de partie
         return NULL;
     return to_string(game->undo_pile);
 }

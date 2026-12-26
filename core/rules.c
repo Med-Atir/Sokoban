@@ -219,6 +219,40 @@ int rules_won(const Grid* grid){
     return 1;
 }
 
+/* Correction : Claude (Claude Code) - blocage le long d'un mur.
+ * La caisse touche un mur du cote (wrow, wcol). Elle ne peut plus que glisser le long de ce mur.
+ * Si tout le couloir (ferme par des murs aux deux bouts) a ce mur sans ouverture et ne contient
+ * aucune cible, la caisse ne pourra jamais atteindre une cible. */
+static int rules_is_wall(const Grid* grid, int row, int col)
+{
+    return !rules_in_bounds(grid, row, col) || grid->matrice[row][col] == WALL;
+}
+
+static int rules_dead_along_wall(const Grid* grid, int row, int col, int wrow, int wcol)
+{
+    if (!rules_is_wall(grid, row + wrow, col + wcol)) {
+        return 0;
+    }
+    int srow = wcol;   /* direction le long du mur */
+    int scol = wrow;
+    for (int sens = -1; sens <= 1; sens += 2) {
+        int r = row;
+        int c = col;
+        while (!rules_is_wall(grid, r, c)) {
+            Cases cell = grid->matrice[r][c];
+            if (cell == TARGET || cell == BOX_TARGET || cell == PLAYER_TARGET) {
+                return 0;   /* une cible dans le couloir */
+            }
+            if (!rules_is_wall(grid, r + wrow, c + wcol)) {
+                return 0;   /* ouverture : la caisse peut quitter le mur */
+            }
+            r += sens * srow;
+            c += sens * scol;
+        }
+    }
+    return 1;
+}
+
 int rules_lost(const Grid* grid)
 {
     if (grid == NULL || grid->matrice == NULL) {
@@ -249,6 +283,12 @@ int rules_lost(const Grid* grid)
                 return 1;
             }
             if (down && (left || right)) {
+                return 1;
+            }
+            if (rules_dead_along_wall(grid, i, j, -1, 0) || /* Correction : Claude (Claude Code) */
+                rules_dead_along_wall(grid, i, j, 1, 0) ||
+                rules_dead_along_wall(grid, i, j, 0, -1) ||
+                rules_dead_along_wall(grid, i, j, 0, 1)) {
                 return 1;
             }
         }
