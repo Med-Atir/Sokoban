@@ -15,6 +15,7 @@ typedef struct {
     SDL_Texture *tex_player_left;
     SDL_Texture *tex_player_right;
     SDL_Texture *tex_player_default;
+    SDL_Texture *tex_background;
     TTF_Font *font;
 } Assets;
 

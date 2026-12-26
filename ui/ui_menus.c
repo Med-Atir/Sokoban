@@ -189,8 +189,8 @@ void ui_MENU_WIN(SDL_Renderer *r, const MenuState *menu) {
         }
 
         if (menu->font) {
-            SDL_Color cyan = { 0, 230, 230, 255 };
-            SDL_Surface *s = TTF_RenderText_Blended(menu->font, "NIVEAU TERMINE !", 0, cyan);
+            SDL_Color couleur_titre = { 70, 20, 110, 255 };
+            SDL_Surface *s = TTF_RenderText_Blended(menu->font, "NIVEAU TERMINE !", 0,couleur_titre);
             if (s) {
                 SDL_Texture *t = SDL_CreateTextureFromSurface(r, s);
                 if (t) {

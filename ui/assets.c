@@ -54,6 +54,7 @@ int assets_init(Assets *assets, SDL_Renderer *renderer)
     assets->tex_player_left    = charger_image(renderer, "assets/img/player_left.bmp", 1);
     assets->tex_player_right   = charger_image(renderer, "assets/img/player_right.bmp", 1);
     assets->tex_player_default = charger_image(renderer, "assets/img/player_default.bmp", 1);
+    assets->tex_background = charger_image(renderer, "assets/img/background.bmp", 0);
     assets->font = TTF_OpenFont("assets/fonts/font.ttf", 24);
     if (assets->font == NULL) {
         SDL_Log("Erreur police : %s", SDL_GetError());
@@ -88,7 +89,8 @@ void assets_free(Assets *assets)
     SDL_DestroyTexture(assets->tex_player_left);
     SDL_DestroyTexture(assets->tex_player_right);
     SDL_DestroyTexture(assets->tex_player_default);
-    
+    SDL_DestroyTexture(assets->tex_background);
+
     if (assets->font != NULL) {
         TTF_CloseFont(assets->font);
     }
