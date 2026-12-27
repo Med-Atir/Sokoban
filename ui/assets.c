@@ -1,9 +1,8 @@
 /*
  *Cette partie est realisee par Douae Saki
- L'intelligence artificielle a été utilisée comme un outil d'assistance ponctuel pendant le développement, principalement pour :
-Clarifier certaines fonctions de la bibliothèque SDL3.
-Comprendre les mécanismes de conversion des surfaces en textures.
-Améliorer la compréhension de quelques mécanismes techniques, notamment la transparence et le filtrage des textures.
+L’intelligence artificielle a été utilisée après plusieurs tentatives de rédaction du code,
+comme un outil de vérification et de correction, afin de prévenir les problèmes liés à la gestion de la mémoire,
+notamment ceux pouvant survenir lors de la manipulation des ressources à travers des pointeurs.
  */
 #include "ui/assets.h"
 
@@ -18,10 +17,8 @@ static SDL_Texture *charger_image(SDL_Renderer *renderer, const char *chemin, in
     if (transparent) {
         SDL_SetSurfaceColorKey(surface, true, SDL_MapSurfaceRGB(surface, 255, 0, 255));
     }
-
     SDL_Texture *texture = SDL_CreateTextureFromSurface(renderer, surface);
-    SDL_DestroySurface(surface); /* on n'a plus besoin de la surface */
-
+    SDL_DestroySurface(surface);
     if (texture == NULL) {
         SDL_Log("Erreur texture %s : %s", chemin, SDL_GetError());
         return NULL;
@@ -38,15 +35,16 @@ int assets_init(Assets *assets, SDL_Renderer *renderer)
         return 0;
     }
 
-    /* tout a NULL au debut, pour pouvoir liberer sans risque */
+/* cette ligne a ete ajoutee a l aide de ai : il faut initialiser la structure a zero
+ * et grace a cette initialisation , les ressources qui n ont pas encore ete chargees sont deja a NULL .
+ * Ainsi , lorsqu on appelle assets_free(assets) on peut detruire les ressources chargees sans essayer d utiliser des
+ * adreeses memoire indeterminees . C est ce qu on appelle securiser l initialisation de la structure. */
     *assets = (Assets){0};
 
-    /* decor : pas de transparence */
+
     assets->tex_wall   = charger_image(renderer, "assets/img/wall.bmp", 0);
     assets->tex_floor  = charger_image(renderer, "assets/img/floor.bmp", 0);
     assets->tex_target = charger_image(renderer, "assets/img/target.bmp", 0);
-
-    /* caisses et joueur : fond magenta a enlever */
     assets->tex_box            = charger_image(renderer, "assets/img/box.bmp", 1);
     assets->tex_box_target     = charger_image(renderer, "assets/img/box_target.bmp", 1);
     assets->tex_player_up      = charger_image(renderer, "assets/img/player_up.bmp", 1);
@@ -59,25 +57,24 @@ int assets_init(Assets *assets, SDL_Renderer *renderer)
     if (assets->font == NULL) {
         SDL_Log("Erreur police : %s", SDL_GetError());
     }
-
+/* ce bloc a ete ajoutee a l aide de ai, la raison pour laquelle ce bloc est necessaire :
+ * Parce que le jeu a besoin de toutes ces ressources pour fonctionner correctement.
+ * Si une image manque le jeu risque de ne pas pouvoir afficher correctement certains éléments.
+ * Donc on fait arrêter l'initialisation plutôt que continuer avec des ressources manquantes.*/
     
     if (!assets->tex_wall || !assets->tex_floor || !assets->tex_target ||
         !assets->tex_box || !assets->tex_box_target ||
         !assets->tex_player_up || !assets->tex_player_down ||
         !assets->tex_player_left || !assets->tex_player_right ||
-        !assets->tex_player_default || !assets->font) {
+        !assets->tex_player_default || !assets->font || !assets->tex_background) {
         assets_free(assets);
         return 0;
     }
 
     return 1;
 }
-
-void assets_free(Assets *assets)
-{
-    if (assets == NULL) {
-        return;
-    }
+/* fin du bloc*/
+void assets_free(Assets *assets){
 
     SDL_DestroyTexture(assets->tex_wall);
     SDL_DestroyTexture(assets->tex_floor);
