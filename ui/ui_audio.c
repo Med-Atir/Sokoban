@@ -34,7 +34,7 @@ int ui_audio_init(AudioBank *audio) {
         }
     }
 
-    return ready > 0; /* Correction : Claude (Claude Code) - 0 si aucun son n'a pu etre prepare (le jeu reste jouable sans son) */
+    return ready > 0;
 }
 void ui_audio_play(AudioBank *audio, SoundEffect sfx) {
     if (audio != NULL && !audio->muted && sfx >= 0 && sfx < SFX_COUNT) {
