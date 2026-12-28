@@ -20,7 +20,6 @@ int ui_audio_init(AudioBank *audio) {
         audio->lengths[i] = 0;
     }
 
-    /* Correction : Claude (Claude Code) - un flux par son, ouvert avec le format de son propre fichier */
     int ready = 0;
     for (int i = 0; i < SFX_COUNT; ++i) {
         if (SDL_LoadWAV(tableau_chemin[i], &audio->specs[i], &audio->buffers[i], &audio->lengths[i])) {
@@ -38,7 +37,6 @@ int ui_audio_init(AudioBank *audio) {
 }
 void ui_audio_play(AudioBank *audio, SoundEffect sfx) {
     if (audio != NULL && !audio->muted && sfx >= 0 && sfx < SFX_COUNT) {
-        /* Correction : Claude (Claude Code) - on ne vide que le flux de ce son : les autres sons continuent */
         if (audio->streams[sfx] != NULL && audio->buffers[sfx] != NULL && audio->lengths[sfx] > 0) {
             SDL_ClearAudioStream(audio->streams[sfx]);
             SDL_PutAudioStreamData(audio->streams[sfx], audio->buffers[sfx], audio->lengths[sfx]);
@@ -48,7 +46,7 @@ void ui_audio_play(AudioBank *audio, SoundEffect sfx) {
 void ui_audio_toggle_mute(AudioBank *audio) {
     if (audio != NULL) {
         audio->muted = !audio->muted;
-        for (int i = 0; audio->muted && i < SFX_COUNT; ++i) { /* Correction : Claude (Claude Code) - tous les flux */
+        for (int i = 0; audio->muted && i < SFX_COUNT; ++i) { 
             if (audio->streams[i] != NULL)
                 SDL_ClearAudioStream(audio->streams[i]);
         }
