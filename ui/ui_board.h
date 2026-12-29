@@ -1,3 +1,5 @@
+/*Cette partie est réalisée par Douae Saki.*/
+
 #ifndef UI_BOARD_H
 #define UI_BOARD_H
 
