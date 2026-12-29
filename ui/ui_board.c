@@ -22,6 +22,12 @@
  * deux sens. La taille de case est arrondie à l'entier pour garder les pixels
  * nets, puis le plateau est centré dans la zone libre.
  */
+/*
+ * ui_board_compute_layout : calcule la zone du plateau (*rect) et la taille
+ * d'une case (*tile_size) pour une fenêtre de win_w x win_h pixels.
+ * Le plateau est placé entre le HUD (56 px en haut) et la barre des boutons
+ * (56 px en bas). Si la place manque, *tile_size vaut 0 (rien n'est dessiné).
+ */
 void ui_board_compute_layout(const Grid *grid, int win_w, int win_h,
                              SDL_FRect *rect, float *tile_size)
 {
@@ -61,6 +67,10 @@ void ui_board_compute_layout(const Grid *grid, int win_w, int win_h,
 }
 
 /* Choisit la texture du joueur selon sa direction (DIR_NONE : sprite par défaut) */
+/*
+ * Paramètres : a les ressources chargées, dir la dernière direction du joueur.
+ * Retour : la texture à dessiner (jamais NULL si assets_init a réussi).
+ */
 static SDL_Texture *player_texture(const Assets *a, Directions dir)
 {
     switch (dir) {
@@ -73,6 +83,9 @@ static SDL_Texture *player_texture(const Assets *a, Directions dir)
 }
 
 /* Dessine une texture dans une case carrée (ne fait rien si la texture est NULL) */
+/*
+ * (x, y) est le coin haut gauche de la case, size sa largeur en pixels.
+ */
 static void draw_tile(SDL_Renderer *r, SDL_Texture *tex, float x, float y, float size)
 {
     if (tex == NULL) {
@@ -82,6 +95,10 @@ static void draw_tile(SDL_Renderer *r, SDL_Texture *tex, float x, float y, float
 }
 
 /* Surligne la case voisine du joueur dans la direction conseillée (le Hint) */
+/*
+ * La case est calculée à partir de la position du joueur et de s->hint_dir ;
+ * rien n'est dessiné si aucun indice n'est actif (DIR_NONE).
+ */
 static void draw_hint(SDL_Renderer *r, const Game_State *s,
                       const SDL_FRect *area, float tile)
 {
@@ -126,6 +143,11 @@ static void draw_hint(SDL_Renderer *r, const Game_State *s,
  * dont le fond magenta est transparent). Le joueur et l'indice sont dessinés
  * à partir de l'état du jeu, sans variable globale : la fonction peut donc
  * aussi servir à l'aperçu du Replay de Houssein.
+ */
+/*
+ * ui_board_render : dessine tout le plateau de la partie s dans la fenêtre :
+ * chaque case avec son fond puis son objet, le joueur orienté, et l'indice.
+ * Ne modifie pas l'état du jeu.
  */
 void ui_board_render(SDL_Renderer *r, const Assets *a,
                      const Game_State *s, int win_w, int win_h)
@@ -183,6 +205,10 @@ void ui_board_render(SDL_Renderer *r, const Assets *a,
 }
 
 /* Traduit une touche en direction et il retourne 1 si c'est un déplacement. */
+/*
+ * Flèches ou W A S D (Z Q S D sur un clavier AZERTY, grâce aux scancodes).
+ * *dir reçoit la direction quand la fonction renvoie 1.
+ */
 static int scancode_to_direction(SDL_Scancode sc, Directions *dir)
 {
     switch (sc) {
@@ -204,6 +230,14 @@ static int scancode_to_direction(SDL_Scancode sc, Directions *dir)
  * qui fait marcher WASD aussi sur un clavier AZERTY (touches ZQSD). Le nombre
  * de poussées avant et après game_move() permet de distinguer un pas d'une
  * poussée. Seule la pause est acceptée quand le jeu n'est pas en cours.
+ */
+/*
+ * ui_board_handle_event : traite une touche pendant la partie.
+ *   - P / Échap : pause ou reprise ;
+ *   - si une caisse est bloquée (LOST) : seuls U (annuler) et N (recommencer) ;
+ *   - flèches / WASD : déplacement, avec le son du pas, de la poussée ou du blocage ;
+ *   - U Undo, R Redo, N Reset, H Hint (sans répétition si la touche reste appuyée).
+ * Toutes les actions passent par les fonctions game_* du moteur.
  */
 void ui_board_handle_event(const SDL_Event *e, Game_State *s, AudioBank *audio)
 {

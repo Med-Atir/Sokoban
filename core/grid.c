@@ -3,6 +3,14 @@
 #include "grid.h"
 #include <stdlib.h>
 
+/*
+ * grid_init : crée une grille vide de rows lignes et cols colonnes.
+ * La matrice est un tableau de pointeurs vers des lignes, chaque ligne est
+ * un tableau de Cases. Toutes les cases sont mises à FLOOR (sol) et les
+ * compteurs de cibles à 0.
+ * Retour : la grille, ou NULL si les dimensions sont invalides ou si une
+ * allocation échoue (dans ce cas tout ce qui a déjà été alloué est libéré).
+ */
 Grid *grid_init(int rows, int cols)
 {
     if (rows <= 0 || cols <= 0) {
@@ -45,6 +53,10 @@ Grid *grid_init(int rows, int cols)
     return grid;
 }
 
+/*
+ * grid_free : libère chaque ligne, puis le tableau des lignes, puis la grille.
+ * Accepte NULL (ne fait rien).
+ */
 void grid_free(Grid *grid)
 {
     if (grid == NULL) {
@@ -57,6 +69,12 @@ void grid_free(Grid *grid)
     free(grid);
 }
 
+/*
+ * grid_clone : crée une copie indépendante de la grille (nouvelle mémoire),
+ * avec les mêmes cases et les mêmes compteurs de cibles.
+ * Le solveur BFS l'utilise pour essayer un coup sans modifier la vraie grille.
+ * Retour : la copie (à libérer avec grid_free), ou NULL en cas d'erreur.
+ */
 Grid *grid_clone(const Grid *grid)
 {
     if (grid == NULL || grid->matrice == NULL) {
@@ -81,6 +99,11 @@ Grid *grid_clone(const Grid *grid)
     return copy;
 }
 
+/*
+ * grid_find_player : parcourt la grille et renvoie la position du joueur
+ * (case PLAYER ou PLAYER_TARGET).
+ * Retour : {-1, -1} si la grille est NULL ou s'il n'y a pas de joueur.
+ */
 Position grid_find_player(const Grid* grid){
     Position pos = {-1, -1};
 
@@ -99,6 +122,11 @@ Position grid_find_player(const Grid* grid){
     return pos;
 }
 
+/*
+ * grid_get_case : renvoie le contenu de la case pos.
+ * Une position en dehors de la grille est considérée comme un mur (WALL) :
+ * ainsi l'appelant n'a jamais besoin de vérifier les bords lui-même.
+ */
 Cases grid_get_case(const Grid* grid, Position pos){
     if (grid == NULL || grid->matrice == NULL)
         return WALL;

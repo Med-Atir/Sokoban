@@ -3,6 +3,12 @@
 
 #define HUD_HEIGHT 56.0f
 
+/*
+ * ui_hud_init : prépare le HUD (barre d'informations en haut de l'écran).
+ * Les valeurs mémorisées sont mises à -1 pour que toutes les textures soient
+ * créées au premier ui_hud_update.
+ * Retour : 1 si tout va bien, 0 si hud ou font est NULL.
+ */
 int ui_hud_init(HUD *hud, TTF_Font *font) {
     if (!hud || !font) return 0;
 
@@ -22,6 +28,12 @@ int ui_hud_init(HUD *hud, TTF_Font *font) {
     return 1;
 }
 
+/*
+ * ui_hud_update : met à jour les 4 textes du HUD (niveau, pas et poussées,
+ * temps mm:ss, quotas Undo et Hint).
+ * Une texture n'est recréée que si sa valeur a changé depuis l'image
+ * précédente : on évite de redessiner le texte 60 fois par seconde.
+ */
 void ui_hud_update( HUD *hud, SDL_Renderer *renderer, const Game_State *state) {
     if (hud != NULL && renderer != NULL && state != NULL && hud->font != NULL) {
         SDL_Color blanc = { 255, 255, 255, 255 };
@@ -76,6 +88,10 @@ void ui_hud_update( HUD *hud, SDL_Renderer *renderer, const Game_State *state) {
     }
 }
 
+/*
+ * ui_hud_render : dessine le bandeau sombre de 56 px en haut de la fenêtre,
+ * puis les 4 textes, placés en proportion de la largeur de la fenêtre.
+ */
 void ui_hud_render(const HUD *hud, SDL_Renderer *renderer) {
     if (hud != NULL && renderer != NULL) {
         int win_w = 0, win_h = 0;
@@ -110,6 +126,10 @@ void ui_hud_render(const HUD *hud, SDL_Renderer *renderer) {
     }
 }
 
+/*
+ * ui_hud_destroy : détruit les 4 textures du HUD (la police appartient à
+ * assets.c, elle n'est pas fermée ici).
+ */
 void ui_hud_destroy(HUD *hud) {
     if (hud != NULL) {
         if (hud->level_texture)  SDL_DestroyTexture(hud->level_texture);
