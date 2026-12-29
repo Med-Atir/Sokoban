@@ -1,0 +1,560 @@
+% =====================================================================
+\chapter{Contexte et Définition du Projet}
+
+\section{Introduction}
+Avant d'écrire la moindre ligne de code, il fallait d'abord bien comprendre le jeu lui-même, ce qu'on voulait vraiment livrer, et comment se répartir le travail à cinq sans se marcher sur les pieds. C'est l'objet de ce premier chapitre.
+
+\section{C'est quoi le Sokoban ?}
+Vous connaissez peut-être déjà le jeu, mais rappelons les règles, car tout le moteur du jeu repose dessus :
+\begin{itemize}
+\item Le plateau est une grille composée de \textbf{murs}, de \textbf{sol}, de \textbf{cibles}, de \textbf{caisses} et d'un \textbf{joueur}.
+\item Le joueur se déplace d'une case à la fois : en haut, en bas, à gauche ou à droite.
+\item Il peut \textbf{pousser} une caisse, une seule à la fois, si la case derrière elle est libre. Il ne peut \textbf{jamais tirer} une caisse.
+\item Le niveau est \textbf{gagné} quand toutes les caisses sont sur des cibles.
+\end{itemize}
+Cette dernière règle cache un piège : une caisse poussée dans un coin, ou collée contre un mur sans cible, ne pourra plus jamais bouger. Le joueur est alors \textbf{bloqué}, même s'il peut encore marcher. Nous verrons au chapitre 4 comment nous détectons ces situations.
+
+\section{Problématique}
+Réaliser un Sokoban « qui marche » en mode console est assez rapide. Mais un jeu complet pose plusieurs problèmes techniques :
+\begin{itemize}
+\item \textbf{Mémoire :} la grille, l'historique des coups et le solveur reposent tous sur de l'allocation dynamique. La moindre fuite ou le moindre pointeur oublié fait planter le jeu.
+\item \textbf{Historique :} pour annuler un coup, il faut savoir exactement ce qui s'est passé (le joueur a-t-il poussé une caisse ? sur une cible ?).
+\item \textbf{Solveur :} trouver la solution optimale d'un niveau peut demander d'explorer des centaines de milliers de positions, sans bloquer l'interface.
+\item \textbf{Travail en équipe :} cinq personnes qui modifient le même projet en même temps, il faut une architecture qui permet de travailler chacun de son côté.
+\end{itemize}
+Face à ces constats, la question suivante se pose :
+\begin{tcolorbox}[colback=bleuclair,colframe=bleu,arc=2pt,boxrule=0.6pt]
+\itshape « Comment concevoir un jeu Sokoban complet en C, modulaire, sans fuite mémoire, et capable de résoudre ses propres niveaux, tout en permettant à cinq personnes de travailler en parallèle ? »
+\end{tcolorbox}
+
+\section{Solution Proposée}
+Pour répondre à cette problématique, nous avons conçu un jeu en \textbf{trois couches indépendantes} : un moteur pur C sans aucune dépendance graphique, une couche qui s'occupe uniquement des fichiers, et une interface SDL3 qui ne fait qu'afficher l'état du jeu et transmettre les actions du joueur. Chaque membre de l'équipe est responsable de fichiers précis dans une de ces couches.
+
+\section{Objectifs du Projet}
+Les objectifs de ce projet se divisent en deux catégories :
+
+\subsection{Objectifs Fonctionnels (Jeu)}
+\begin{itemize}
+\item \textbf{Jouer :} déplacements, poussée des caisses, victoire, 10 niveaux.
+\item \textbf{Corriger ses erreurs :} Undo (5 par niveau), Redo, Reset.
+\item \textbf{Être aidé :} un indice par niveau et la solution optimale après la victoire.
+\item \textbf{Progresser :} meilleurs scores sauvegardés et Replay de ses coups.
+\end{itemize}
+
+\subsection{Objectifs Techniques (Pédagogiques)}
+\begin{itemize}
+\item Mise en œuvre de \textbf{structures de données dynamiques} : pile (LIFO), file (FIFO) et table de hachage.
+\item Gestion rigoureuse de la \textbf{mémoire} : chaque \f{malloc} a son \f{free}, y compris dans les cas d'erreur.
+\item Manipulation de \textbf{fichiers texte} pour les niveaux et les scores, avec une sauvegarde qui ne corrompt jamais les anciens scores.
+\item Utilisation d'une \textbf{bibliothèque externe} (SDL3) et d'un système de compilation (CMake).
+\end{itemize}
+
+\section{Organisation de l'équipe}
+Pour que chacun puisse avancer sans bloquer les autres, nous avons attribué à chaque membre des fichiers précis. La règle était simple : \textbf{chacun ne modifie que ses fichiers}, et on communique par les fonctions déclarées dans les \f{.h}.
+
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Répartition des rôles}
+\small
+\begin{tabularx}{\linewidth}{@{}l X >{\raggedright\arraybackslash}p{4.3cm}@{}}
+\toprule
+\textbf{Membre} & \textbf{Rôle} & \textbf{Fichiers} \\
+\midrule
+ATIR MOHAMMED & Noyau du jeu, structures dynamiques, solveur BFS, boucle principale, compilation & \f{core/game}, \f{core/stack}, \f{core/bfs}, \f{main.c}, \f{CMakeLists.txt} \\
+NASSEF KHOULOUD & Grille du plateau et règles du jeu (déplacements, victoire, blocages) & \f{core/grid}, \f{core/rules}, niveaux \\
+LHAWA SAOUSSAN & Chargement des niveaux, sauvegarde des scores et des replays & \f{storage/storage}, niveaux \\
+SAKI DOUAE & Ressources graphiques, affichage du plateau, contrôles clavier & \f{ui/assets}, \f{ui/ui\_board} \\
+BOUHSINE EL HOUSSEIN & Menus, HUD, lecteur de Replay, audio & \f{ui/ui\_menus}, \f{ui/ui\_hud}, \f{ui/ui\_audio} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\section{Méthodologie de Travail}
+Une approche structurée a été adoptée afin de garantir la qualité du développement :
+\begin{enumerate}
+\item \textbf{Phase d'analyse et de conception :} règles du jeu, diagrammes UML, découpage en couches et définition des fonctions de chaque \f{.h} avant le codage.
+\item \textbf{Phase de développement :} chacun sur ses fichiers, sur la branche \f{working}, puis fusion vers \f{master} par des Pull Requests sur GitHub (voir la section 1.8).
+\item \textbf{Phase de test :} tests automatiques du moteur et parcours scriptés du jeu, sur une branche dédiée \f{testing}, pour trouver les bugs et vérifier les corrections.
+\end{enumerate}
+
+\section{Organisation du travail avec Git}
+Travailler à cinq sur le même dépôt, sans règles, c'est la garantie de casser le travail des autres. Nous avons donc organisé le dépôt GitHub autour de trois branches :
+
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Les branches du dépôt}
+\small
+\begin{tabularx}{\linewidth}{@{}l X >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Branche} & \textbf{Rôle} & \textbf{Qui peut y écrire} \\
+\midrule
+\f{master} & La version stable du projet, celle qui est rendue. & Personne directement : uniquement par Pull Request validée \\
+\f{working} & La branche de développement : tout le travail quotidien de l'équipe se fait ici. & Les cinq membres, chacun sur ses fichiers \\
+\f{testing} & La campagne de tests et de corrections avant la remise (chapitre 5). & Les tests et corrections \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\subsection{Une branche master protégée}
+Depuis le 5 décembre 2026, la branche \f{master} est protégée par une règle GitHub (« Protect master ») qui impose :
+\begin{itemize}
+\item \textbf{Aucun push direct :} on ne peut modifier \f{master} que par une \textbf{Pull Request}.
+\item \textbf{Une validation obligatoire :} chaque Pull Request doit être approuvée par le responsable du dépôt, désigné dans le fichier \f{.github/CODEOWNERS}.
+\item \textbf{Pas de réécriture de l'historique :} les \f{push --force} et la suppression de la branche sont interdits.
+\end{itemize}
+\pourquoi{Pourquoi tant de précautions ?} Parce qu'une seule erreur sur \f{master} (un fichier supprimé, un conflit mal résolu) peut casser le travail de tout le monde à la veille de la remise. Avec cette règle, \f{master} ne reçoit que du code déjà relu.
+
+\subsection{Le cycle de travail}
+\begin{enumerate}
+\item Chaque membre récupère la dernière version de \f{working} (\f{git pull}).
+\item Il travaille uniquement sur \textbf{ses fichiers} (tableau 1.1), et fait des commits courts avec des messages clairs : \f{feat(grid): ...} pour une nouvelle fonctionnalité, \f{fix(ui): ...} pour une correction.
+\item Il pousse ses commits sur \f{working}, où les autres peuvent les récupérer et tester l'ensemble.
+\item Quand une étape est stable, une \textbf{Pull Request} de \f{working} vers \f{master} est ouverte, relue puis fusionnée.
+\end{enumerate}
+
+Si vous voulez voir le déroulement réel du projet, \textbf{nous vous invitons à consulter l'historique des commits de la branche \f{working}} sur GitHub. Vous y trouverez la soixantaine de commits de l'équipe entre le 24 novembre et le 26 décembre 2026 : qui a fait quoi, dans quel ordre, et comment le projet a évolué, du premier commit jusqu'au jeu final. Ce n'était pas juste pour faire joli : c'est cet historique qui nous a permis de revenir en arrière quand une fusion cassait quelque chose.
+
+% =====================================================================
+\chapter{Outils et Technologies utilisés}
+
+\section{Introduction}
+La réussite d'un projet de jeu repose sur le choix d'outils adaptés. Ce chapitre présente les technologies utilisées et, surtout, \textbf{pourquoi} nous les avons choisies.
+
+\section{Langages et Bibliothèques}
+\begin{itemize}
+\item \textbf{Langage C (norme C17) :} C'est le langage du module, mais c'est aussi un très bon choix pour un jeu : il est compilé, rapide, et il nous donne un contrôle total sur la mémoire. La contrepartie, c'est que rien n'est automatique : chaque oubli de \f{free} est une fuite, chaque pointeur mal initialisé un plantage. Nous compilons avec \f{-Wall -Wextra -Wpedantic} pour que le compilateur nous signale le moindre doute.
+\item \textbf{SDL3 (version 3.4) :} SDL est une bibliothèque multimédia multiplateforme écrite en C. Elle s'occupe de tout ce qui touche au système : la fenêtre, le rendu 2D accéléré, le clavier, la souris et le son. Le même code fonctionne sous Linux, Windows et macOS.
+\item \textbf{SDL3\_ttf (version 3.3) :} C'est l'extension officielle de SDL pour afficher du texte avec des polices TrueType (\f{.ttf}). Nous l'utilisons pour le HUD, les boutons et les messages.
+\end{itemize}
+Vous pouvez vous demander : \pourquoi{Pourquoi pas SDL\_image et SDL\_mixer ?} La réponse est simple : SDL3 sait déjà charger les images \f{.bmp} et les sons \f{.wav} toute seule. Ajouter deux bibliothèques de plus pour des formats dont on n'a pas besoin, c'était ajouter du temps de compilation et des problèmes d'installation pour rien. Nous avons donc fixé une règle : \textbf{sprites en \f{.bmp}, sons en \f{.wav}, police en \f{.ttf}}.
+
+\section{Outils de développement}
+\begin{itemize}
+\item \textbf{CMake :} C'est l'outil qui décrit comment compiler le projet. Notre \f{CMakeLists.txt} compile SDL3 et SDL3\_ttf directement depuis le dossier \f{externals/} (donc pas besoin de les installer sur la machine), compile nos fichiers, lie le tout, et copie les dossiers \f{assets/} et \f{data/} à côté de l'exécutable.
+\item \textbf{CLion :} Développé par JetBrains, c'est l'IDE que nous avons utilisé. Il comprend directement les projets CMake et offre l'auto-complétion, l'analyse du code en temps réel et un débogueur intégré.
+\item \textbf{Git et GitHub :} Git est un système de contrôle de version décentralisé. Il nous a permis de travailler à cinq sur le même code, sur des branches séparées, et de fusionner nos travaux par des Pull Requests sur GitHub. Le fichier \f{CODEOWNERS} désigne le responsable du dépôt qui valide les fusions.
+\item \textbf{Astah UML :} Outil de modélisation que nous avons utilisé pour dessiner le diagramme de cas d'utilisation et le diagramme de classes avant de commencer à coder.
+\end{itemize}
+
+\section{Ressources du jeu}
+Tout ce que le joueur voit et entend est stocké dans le dossier \f{assets/} :
+\begin{itemize}
+\item \f{assets/img/} : 11 sprites \f{.bmp} de 128×128 pixels (mur, sol, cible, caisse, caisse sur cible, joueur dans les 4 directions et par défaut) et l'image de fond des menus en 1280×720. Le fond magenta (255, 0, 255) des caisses et du joueur est rendu transparent au chargement.
+\item \f{assets/sfx/} : 5 sons \f{.wav} (pas, poussée, blocage, victoire, clic).
+\item \f{assets/fonts/} : la police \f{font.ttf}.
+\item \f{assets/levels/} : les 10 niveaux au format texte (expliqué au chapitre 3).
+\end{itemize}
+
+% =====================================================================
+\chapter{Analyse et Conception du Système}
+
+\section{Diagramme de cas d'utilisation}
+Afin de cerner précisément le périmètre du projet, nous avons réalisé un diagramme de cas d'utilisation. Ici le seul acteur est le \textbf{Joueur} :
+
+\fig{image3.png}{0.95}{Diagramme de cas d'utilisation}
+
+Comme vous pouvez voir, le cas central est \textbf{« Lancer une partie »}, qui inclut obligatoirement le choix d'un niveau et le jeu lui-même. Toutes les actions pendant la partie (déplacer, annuler, recommencer, demander un indice, mettre en pause) sont des extensions : le joueur peut les utiliser ou non. Et une fois la partie gagnée, il peut demander le Replay ou la solution optimale.
+
+\section{Diagramme de classes}
+On sait que le C n'a pas de classes. Mais nos \f{struct} et les fonctions qui les manipulent jouent exactement ce rôle, alors nous avons modélisé le système de la même façon :
+
+\fig{image4.png}{0.95}{Diagramme de classes (conception initiale)}
+
+Dans cette conception on a :
+\begin{itemize}
+\item \textbf{Le cœur : GameState.} C'est la structure qui contient tout l'état d'une partie : le niveau, le temps, les quotas, les compteurs, la grille et les deux piles. Elle est reliée par composition à la grille et aux piles : quand on détruit la partie, on détruit tout ce qu'elle contient.
+\item \textbf{La grille : Grid.} Une matrice dynamique de cases (\f{Cases}), avec le nombre de cibles et le nombre de caisses déjà sur une cible.
+\item \textbf{L'historique : MvtPile et MvtCellule.} Une pile chaînée où chaque cellule garde la direction du coup, l'ancienne position du joueur, et si une caisse a été poussée.
+\item \textbf{Le solveur : BfsFile et BfsCellule.} Une file chaînée où chaque cellule garde une copie de la grille, le chemin pour y arriver et sa profondeur.
+\item \textbf{Les scores : Score.} Le meilleur résultat d'un niveau et la chaîne des coups pour le Replay.
+\end{itemize}
+Maintenant je dois être honnête avec vous : si vous comparez ce diagramme avec le code, vous allez remarquer que certains noms ont changé. \f{grid\_create} est devenu \f{grid\_init}, \f{get\_hint} est devenu \f{bfs\_hint}, et les fonctions de victoire et de blocage sont passées de la grille vers le module \f{rules}. C'est normal : ce diagramme a été fait \textbf{avant} le codage, et en codant on s'est rendu compte que les règles du jeu méritaient leur propre module, séparé de la grille. Nous avons gardé le diagramme initial car il montre bien la logique de départ, et les vrais noms sont dans le README et dans les chapitres suivants.
+
+\section{Architecture en trois couches}
+Le projet est découpé en trois dossiers, et c'est probablement la décision la plus importante de toute la conception :
+
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Les trois couches du projet}
+\small
+\begin{tabularx}{\linewidth}{@{}l X >{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+\textbf{Couche} & \textbf{Contenu} & \textbf{Dépend de} \\
+\midrule
+\f{core/} & Grille, règles, pile, solveur BFS, état de la partie. Du C pur. & Rien (sauf \f{storage/} pour charger un niveau) \\
+\f{storage/} & Chargement des niveaux, lecture et écriture des scores. & \f{core/grid.h} seulement \\
+\f{ui/} & Images, plateau, clavier, menus, HUD, son. & SDL3, SDL3\_ttf, \f{core/}, \f{storage/} \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+Et nous avons fixé des règles strictes :
+\begin{enumerate}
+\item \textbf{Aucun \f{\#include <SDL3/...>} dans \f{core/} ni dans \f{storage/}.} Le moteur doit pouvoir compiler et être testé seul dans un terminal.
+\item \textbf{Seul \f{storage.c} ouvre des fichiers.} Les autres modules passent par les fonctions de \f{storage.h}.
+\item \textbf{L'interface ne modifie jamais la grille directement.} Elle lit l'état du jeu pour l'afficher, et appelle les fonctions \f{game\_*} pour agir.
+\end{enumerate}
+\pourquoi{Mais pourquoi tant de règles ?} Parce que grâce à la règle n°1, nous avons pu écrire un programme de tests qui joue des centaines de coups, résout les 10 niveaux et vérifie l'annulation, \textbf{sans ouvrir une seule fenêtre}. Nous en parlons au chapitre 5.
+
+\section{Les structures de données}
+
+\subsection{La grille}
+La grille est une \textbf{matrice dynamique} : un tableau de pointeurs vers des lignes, chaque ligne étant un tableau de \f{Cases}. Chaque case a 7 états possibles :
+\code{core/grid.h}{16}{24}
+Vous remarquez qu'il y a \f{PLAYER\_TARGET} et \f{BOX\_TARGET} : un joueur ou une caisse \textbf{posés sur une cible}. Comme ça, quand le joueur quitte une case, on sait s'il faut remettre du sol ou une cible, sans garder une deuxième grille.
+
+\subsection{La pile des coups (LIFO)}
+Pour Undo et Redo, nous utilisons \textbf{deux piles chaînées} : la pile Undo reçoit chaque coup joué, et la pile Redo reçoit chaque coup annulé. Une pile, c'est exactement ce qu'il faut : le dernier coup joué est le premier qu'on annule.
+\code{core/stack.h}{9}{21}
+Le champ \f{pushed\_box} est la clé : sans lui, en annulant un coup on ne saurait pas s'il faut aussi ramener une caisse en arrière.
+
+\subsection{La file du solveur (FIFO) et la table de hachage}
+Le solveur BFS explore les positions \textbf{par niveaux de profondeur} : d'abord toutes les positions à 1 coup, puis à 2 coups, etc. Pour ça il faut une \textbf{file} : on ajoute à la fin, on retire au début. Et pour ne pas explorer deux fois la même position, nous gardons une \textbf{table de hachage} des positions déjà visitées. Les détails sont au chapitre 4.
+
+\section{Les formats de fichiers}
+
+\subsection{Les niveaux}
+Chaque niveau est un fichier texte \f{assets/levels/level\_XX.txt}, où chaque caractère est une case. Nous avons repris la notation classique du Sokoban :
+
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Caractères des fichiers de niveaux}
+\begin{tabular}{@{}cl@{\qquad}cl@{}}
+\toprule
+\textbf{Caractère} & \textbf{Case} & \textbf{Caractère} & \textbf{Case} \\
+\midrule
+\f{\#} & Mur (\f{WALL}) & \f{.} & Cible (\f{TARGET}) \\
+(espace) & Sol (\f{FLOOR}) & \f{*} & Caisse sur cible (\f{BOX\_TARGET}) \\
+\f{@} & Joueur (\f{PLAYER}) & \f{+} & Joueur sur cible (\f{PLAYER\_TARGET}) \\
+\f{\$} & Caisse (\f{BOX}) & & \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+Par exemple, voici le niveau 1 :
+\lstinputlisting[style=plain,basicstyle=\ttfamily\normalsize,xleftmargin=5cm]{src/assets/levels/level_01.txt}
+
+L'avantage de ce format, c'est que n'importe qui peut créer un niveau avec un simple éditeur de texte. Le jeu compte les fichiers \f{level\_01.txt}, \f{level\_02.txt}, … jusqu'au premier qui manque : pour ajouter un niveau, il suffit d'ajouter un fichier.
+
+\subsection{Les scores}
+Les meilleurs scores sont dans \f{data/scores.txt}, une ligne par niveau :
+\begin{lstlisting}[style=plain]
+level_id  pas  poussees  temps  score  replay
+3         6    2         1.10   981    LUDRRU
+\end{lstlisting}
+Le dernier champ est la suite des coups (\f{U} haut, \f{D} bas, \f{L} gauche, \f{R} droite), c'est elle qui permet de rejouer la partie.
+
+\section{Conclusion}
+Le découpage en trois couches, des structures de données adaptées à chaque besoin et des formats de fichiers simples constituent le socle technique de ce projet. Cette conception a permis de faciliter la phase de développement détaillée dans le chapitre suivant.
+
+% =====================================================================
+\chapter{Réalisation et Interfaces}
+
+\section{Introduction}
+Ce chapitre présente le résultat final : comment chaque module fonctionne à l'intérieur, et les interfaces que le joueur voit. Nous suivons le parcours d'une partie, du lancement du jeu jusqu'à la victoire.
+
+\section{La boucle principale (main.c)}
+Tout jeu vidéo tourne autour d'une boucle qui se répète environ 60 fois par seconde. Notre \f{main.c} fait trois choses à chaque tour :
+\begin{enumerate}
+\item \textbf{Lire les événements} (clavier, souris, fermeture de la fenêtre) et les donner aux menus puis au plateau.
+\item \textbf{Mettre à jour} : le chrono, le Replay, et surtout \textbf{synchroniser le menu avec l'état du jeu}.
+\item \textbf{Dessiner} l'écran correspondant au menu actuel.
+\end{enumerate}
+Le point 2 mérite une explication. Le moteur du jeu ne sait rien des menus (règle n°3). Quand le joueur gagne, le moteur passe simplement le statut à \f{WON}. C'est la boucle principale qui remarque ce changement et réagit :
+\code{main.c}{94}{110}
+Comme vous voyez, c'est ici que le score est sauvegardé (\f{game\_best\_save}), que le son de victoire est joué, et que le message de blocage est déclenché. Le moteur reste propre, et toute la « mise en scène » est au même endroit.
+
+\section{Le menu principal et le choix du niveau}
+C'est la première page que le joueur voit quand il lance le jeu :
+\fig{image5.png}{0.82}{Menu principal}
+Deux boutons : \textbf{PLAY} pour choisir un niveau, et \textbf{Consulter Scores} pour voir les records. En cliquant sur PLAY, on arrive sur la sélection des niveaux :
+\fig{image6.png}{0.82}{Sélection du niveau}
+Les boutons des niveaux ne sont pas écrits « en dur » : le menu demande à \f{storage\_count\_levels()} combien de fichiers existent, et crée un bouton par niveau, cinq par ligne. Quand le joueur clique sur un niveau, le menu détruit l'ancienne partie (\f{game\_destroy}) et en crée une nouvelle (\f{game\_init}). Et si le chargement échoue, on revient au menu au lieu de lancer une partie vide.
+
+\section{Le plateau de jeu}
+\fig{image7.png}{0.82}{Début du niveau 5}
+L'écran de jeu a trois zones : le \textbf{HUD} en haut (niveau, pas, poussées, temps, quotas), le \textbf{plateau} au centre et la \textbf{barre de boutons} en bas (Undo, Redo, Reset, Hint, Replay, Pause).
+
+\subsection{Le placement automatique}
+\pourquoi{Comment le plateau tient toujours dans la fenêtre, quelle que soit la taille du niveau ?} La fonction \f{ui\_board\_compute\_layout} calcule la taille d'une case en prenant le plus petit des deux rapports (largeur disponible / colonnes et hauteur disponible / lignes), l'arrondit à un nombre entier de pixels pour garder des images nettes, puis centre le plateau entre le HUD et la barre du bas :
+\code{ui/ui_board.c}{55}{67}
+Le calcul est refait à chaque image, donc si le joueur redimensionne la fenêtre, le plateau s'adapte tout seul.
+
+\subsection{Le dessin des cases}
+Pour chaque case on dessine d'abord le \textbf{fond} (sol ou cible), puis l'\textbf{objet} par-dessus (caisse ou joueur). Comme le fond magenta des sprites a été rendu transparent au chargement, on voit bien la cible sous une caisse. Le sprite du joueur change selon sa dernière direction (\f{player\_dir}), avec un sprite par défaut au début du niveau.
+
+\subsection{Les contrôles clavier}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Contrôles du jeu}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Touche} & \textbf{Action} \\
+\midrule
+Flèches (ou ZQSD / WASD) & Déplacer le joueur \\
+U & Annuler le dernier coup (Undo) \\
+R & Rétablir le coup annulé (Redo) \\
+N & Recommencer le niveau (Reset) \\
+H & Demander un indice (Hint) \\
+P ou Échap & Pause / Reprendre \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+Petit détail qui a son importance : nous utilisons les \textbf{scancodes}, c'est-à-dire la position physique des touches, et non la lettre. Résultat : les touches WASD d'un clavier QWERTY sont automatiquement ZQSD sur un clavier AZERTY, sans aucune ligne de code en plus.
+
+\section{Les règles du jeu (rules.c)}
+Toutes les règles sont dans \f{rules.c}. La fonction \f{rules\_can\_move} vérifie si un déplacement est possible : la case suivante doit être du sol ou une cible, ou bien une caisse dont la case derrière est libre. Puis \f{rules\_move} effectue le déplacement en mettant à jour les cases et le compteur \f{box\_targets}.
+
+La victoire est simple : \f{box\_targets == nb\_targets}, et aucune caisse hors cible. Mais le plus intéressant, c'est la détection des \textbf{blocages}.
+
+\subsection{La détection des blocages}
+Une caisse est définitivement bloquée dans deux cas :
+\begin{itemize}
+\item \textbf{Dans un coin :} un mur en haut ou en bas, ET un mur à gauche ou à droite. Plus aucune poussée n'est possible.
+\item \textbf{Le long d'un mur sans issue :} une caisse collée à un mur ne peut plus que glisser le long de ce mur. Si tout ce couloir est fermé aux deux bouts, que le mur n'a aucune ouverture et qu'il n'y a aucune cible dans le couloir, la caisse n'atteindra jamais une cible.
+\end{itemize}
+\code{core/rules.c}{277}{300}
+Cette détection a un double intérêt : elle prévient le joueur (on va le voir dans un instant), et elle \textbf{accélère énormément le solveur}, qui n'explore plus les positions perdues d'avance.
+\fig{image8.png}{0.82}{Caisse bloquée contre le mur}
+Quand une caisse est bloquée, le jeu affiche ce bandeau et joue le son de blocage. Le clavier ne laisse alors passer que \textbf{U} (annuler le dernier coup, s'il reste des annulations) et \textbf{N} (recommencer). Et s'il ne reste plus d'annulation, le message s'adapte : « Plus d'annulation : N pour recommencer ».
+
+\section{Undo et Redo (game.c et stack.c)}
+À chaque déplacement réussi, \f{game\_move} empile dans la pile Undo : la direction, l'\textbf{ancienne} position du joueur, et si une caisse a été poussée. La pile Redo est vidée, car un nouveau coup efface « le futur ».
+
+Pour annuler (\f{game\_undo}), on lit le sommet de la pile Undo et on fait le mouvement inverse : on remet le joueur à son ancienne position, et si une caisse avait été poussée, on la ramène sur la case où était le joueur. Le coup passe ensuite dans la pile Redo.
+
+\pourquoi{Et le quota de 5 annulations, on peut le contourner ?} Dans une première version, oui ! \f{game\_redo} rendait une annulation : en faisant Undo puis Redo, le joueur récupérait son annulation, et la pénalité au score disparaissait. Nos tests l'ont détecté, et maintenant chaque annulation compte, même si on la rétablit ensuite.
+
+\section{Le solveur BFS : l'indice et la solution optimale}
+C'est la partie la plus algorithmique du projet. Le principe du BFS (parcours en largeur) est le suivant :
+\begin{enumerate}
+\item On met la position de départ dans la file.
+\item On retire la première position de la file, et on essaie les 4 directions.
+\item Chaque nouvelle position jamais vue est ajoutée à la fin de la file, avec le chemin pour y arriver.
+\item Dès qu'une position gagnante apparaît, son chemin est la solution.
+\end{enumerate}
+\pourquoi{Pourquoi BFS et pas autre chose ?} Parce que le BFS explore les positions par nombre de coups croissant : la première solution trouvée est forcément \textbf{la plus courte}. C'est exactement ce qu'on veut pour la solution optimale. Et l'indice, c'est simplement le premier coup de cette solution :
+\fig{image9.png}{0.82}{L'indice (case surlignée en jaune)}
+
+\subsection{Ne pas explorer deux fois la même position}
+Sans précaution, le BFS tournerait en rond (gauche, droite, gauche, droite…). Pour chaque position, nous calculons une \textbf{empreinte} de 64 bits avec la fonction de hachage FNV-1a, et nous la rangeons dans une table de hachage de 100\,003 cases (un nombre premier, pour bien répartir les empreintes) :
+\code{core/bfs.c}{15}{26}
+
+\subsection{Ne pas geler le jeu}
+Pendant les tests, nous avons fait une découverte un peu effrayante. Sur un niveau de test plus grand avec 5 caisses, un seul indice a demandé d'explorer \textbf{2\,014\,221 positions}, ce qui a pris \textbf{9,5 secondes} et \textbf{742 Mo} de mémoire. Pendant ce temps, le jeu est complètement gelé, et le joueur croit que tout a planté.
+
+La solution adoptée : une \textbf{limite de 300\,000 positions}. Au-delà, le solveur abandonne et répond « pas d'indice » (et l'indice n'est pas consommé). Pourquoi 300\,000 ? Parce que le niveau 5 en demande environ 200\,000 : il fallait une limite assez haute pour tous nos niveaux, mais assez basse pour ne jamais geler plus d'une seconde.
+\code{core/bfs.c}{138}{143}
+
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Le niveau de test à 5 caisses, avec et sans limite}
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Mesure} & \textbf{Sans limite} & \textbf{Avec la limite} \\
+\midrule
+Positions explorées & 2\,014\,221 & 300\,003 \\
+Temps & 9,5 s (jeu gelé) & 0,88 s \\
+Mémoire & 742 Mo & 118 Mo \\
+Résultat & Solution de 21 coups & « Pas d'indice » \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+
+\section{La pause}
+\fig{image10.png}{0.82}{Menu Pause}
+La touche P, Échap ou le bouton Pause met le jeu en pause : le chrono s'arrête, un voile sombre couvre le plateau, et trois choix sont proposés : \textbf{Reprendre}, \textbf{Recommencer} ou revenir au \textbf{Menu Principal}.
+
+\section{Le Replay en cours de partie}
+\fig{image11.png}{0.82}{Partie en cours sur le niveau 3}
+À tout moment, le bouton \textbf{Replay} permet de revoir ses coups depuis le début. \pourquoi{Comment ?} La pile Undo contient tous les coups joués, du plus récent au plus ancien. La fonction \f{to\_string} la parcourt et écrit les coups \textbf{à l'envers} dans une chaîne, pour retrouver l'ordre chronologique, par exemple \f{LU}. Le jeu remet ensuite le niveau à zéro et rejoue un coup toutes les 0,4 seconde.
+\fig{image12.png}{0.82}{Le Replay pendant la partie}
+Et quand le joueur clique sur \textbf{Quitter Replay}, il revient à sa partie \textbf{exactement là où il était} : les coups restants sont rejoués d'un coup, et le chrono, les annulations et l'indice ne sont pas remis à zéro. Sinon, le Replay deviendrait une astuce pour récupérer son indice gratuitement !
+
+\section{La victoire et la solution optimale}
+\fig{image13.png}{0.82}{Écran de victoire}
+Quand toutes les caisses sont sur les cibles, la boucle principale sauvegarde le score si c'est un nouveau record, joue le son de victoire et affiche cet écran. Le joueur peut passer au \textbf{niveau suivant} (ou revenir au menu après le dernier niveau), revenir au \textbf{menu principal}, ou voir la \textbf{solution optimale} :
+\fig{image14.png}{0.82}{Lecture de la solution optimale}
+Ici une petite histoire. Au début, ce bouton ne marchait \textbf{jamais}. Le code remettait le niveau à zéro, puis demandait la solution optimale… mais \f{game\_get\_optimal\_chemin} n'accepte de répondre que si le niveau est gagné ! Et après la remise à zéro, il ne l'était plus. Il a suffi d'inverser les deux lignes : d'abord demander la solution tant que le niveau est gagné, ensuite remettre à zéro. Deux lignes, mais il fallait les trouver.
+
+\section{Le calcul du score}
+Le score d'un niveau part de 1000 points et retire des pénalités :
+\begin{tcolorbox}[colback=grisfond,colframe=bleu!60,arc=2pt,boxrule=0.6pt,halign=center]
+$\text{score} = 1000 - 2 \times \text{pas} - 3 \times \text{poussées} - \text{secondes} - 100 \times \text{(indice utilisé)} - 30 \times \text{(annulations utilisées)}$\\[0.3em]
+score minimum = 50
+\end{tcolorbox}
+Par exemple, le niveau 3 résolu en 6 coups (2 poussées) en 1,1 seconde, sans aide, donne $1000 - 12 - 6 - 1 = \mathbf{981}$ (le temps est compté en secondes entières). Seul le meilleur score de chaque niveau est gardé.
+
+\section{La sauvegarde des scores (storage.c)}
+\pourquoi{Que se passe-t-il si le jeu plante pendant qu'il écrit le fichier des scores ?} Si on écrivait directement dans \f{scores.txt}, on pourrait perdre \textbf{tous} les scores. Le module \f{storage} fait donc les choses en plusieurs étapes :
+\begin{enumerate}
+\item Il écrit tout dans un fichier temporaire \f{scores.tmp}, en recopiant les autres niveaux et en mettant à jour le bon.
+\item Il renomme l'ancien \f{scores.txt} en \f{scores.bak}.
+\item Il renomme \f{scores.tmp} en \f{scores.txt}, puis supprime la sauvegarde.
+\end{enumerate}
+Si une étape échoue, l'ancien fichier est remis en place. Les lignes sont aussi lues \textbf{quelle que soit leur longueur} : au début, un tampon de 5000 octets coupait les replays de plus de 4095 coups, et le score se relisait faux.
+\fig{image15.png}{0.82}{Écran des meilleurs scores}
+
+\section{Le son (ui\_audio.c)}
+Cinq sons accompagnent le jeu : un pas, une poussée, un blocage, la victoire et le clic des menus. Chaque son a \textbf{son propre flux audio} SDL3 : ainsi, un nouveau son ne coupe pas celui qui est en train de jouer (par exemple le son de blocage n'interrompt pas le son de la poussée). Et si aucun périphérique audio n'est disponible, le jeu reste jouable, simplement sans son.
+
+\section{Les niveaux}
+Le jeu contient 10 niveaux. Chaque niveau a été vérifié par notre solveur : il est faisable, et l'indice et la solution optimale fonctionnent dessus. Les temps ci-dessous ont été mesurés avec une compilation optimisée ; ils varient un peu selon la machine.
+
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Les 10 niveaux}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+\textbf{Niveau} & \textbf{Taille} & \textbf{Caisses} & \textbf{Solution optimale} & \textbf{Temps du solveur} \\
+\midrule
+1 & 6 × 7 & 1 & 5 coups & instantané \\
+2 & 6 × 7 & 1 & 6 coups & instantané \\
+3 & 7 × 9 & 2 & 6 coups & instantané \\
+4 & 8 × 10 & 3 & 15 coups & 0,01 s \\
+5 & 9 × 11 & 4 & 18 coups & 0,13 s \\
+6 & 7 × 9 & 2 & 13 coups & instantané \\
+7 & 7 × 10 & 2 & 30 coups & instantané \\
+8 & 8 × 10 & 3 & 28 coups & 0,02 s \\
+9 & 8 × 10 & 4 & 31 coups & 0,09 s \\
+10 & 8 × 9 & 4 & 38 coups & 0,12 s \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{center}
+\fig{image16.png}{0.82}{Le niveau 10, le plus difficile}
+
+% =====================================================================
+\chapter{Tests, Bugs et Corrections}
+
+\section{Introduction}
+Un jeu qui « a l'air de marcher » n'est pas un jeu qui marche. Avant la remise, nous avons fait une vraie campagne de tests sur une branche Git dédiée, \f{testing}, pour ne pas mélanger les tests avec le travail en cours.
+
+\section{Comment nous avons testé}
+\begin{itemize}
+\item \textbf{Tests automatiques du moteur} (\f{tests/test\_engine.c}) : grâce à la règle « pas de SDL dans \f{core/} », ce programme compile le moteur seul et vérifie 39 points. Par exemple : chaque niveau se charge, le solveur trouve une solution, rejouer cette solution gagne le niveau, 200 coups aléatoires puis tout annuler redonne exactement la grille de départ, un replay de 6000 coups se relit à l'identique, etc.
+\item \textbf{Parcours scriptés du jeu réel :} une copie du jeu, pilotée par un script, envoie des clics et des touches (menu, niveau, coups, pause, Replay, victoire, scores) et prend des captures d'écran. C'est d'ailleurs ainsi que les captures de ce rapport ont été faites.
+\item \textbf{Compilation stricte :} tout le projet compile sans aucun avertissement avec \f{-Wall -Wextra -Wpedantic}.
+\end{itemize}
+
+\section{Les bugs trouvés et corrigés}
+Ces tests nous ont permis de trouver une douzaine de problèmes, du plus gênant (le solveur qui pouvait geler le jeu) au plus discret (des boutons dessinés sur l'image de fond). Chaque correction est marquée dans le code par un commentaire.
+
+\begin{center}\begin{minipage}{\linewidth}\centering
+\captionof{table}{Bugs trouvés et corrections}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{2.6cm} >{\raggedright\arraybackslash}p{2.1cm} >{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Problème} & \textbf{Fichier} & \textbf{Membre} & \textbf{Correction} \\
+\midrule
+Undo + Redo rendait l'annulation & \f{game.c} & Mohammed & Redo ne rend plus d'annulation \\
+Images introuvables depuis le dossier de compilation & \f{CMakeLists.txt} & Mohammed & Copie de \f{assets/} après la compilation \\
+Le solveur pouvait geler le jeu & \f{bfs.c} & Mohammed & Limite de 300\,000 positions \\
+« Solution Optimale » ne marchait jamais & \f{ui\_menus.c} & Houssein & Ordre des deux appels inversé \\
+« Replay » en jeu ne faisait rien & \f{ui\_menus.c}, \f{game.c} & Houssein, Mohammed & Replay autorisé en jeu, retour à la partie \\
+« Niveau Suivant » sans vérification & \f{ui\_menus.c} & Houssein & Retour au menu si le niveau ne se charge pas \\
+Un son coupait les autres & \f{ui\_audio.c} & Houssein & Un flux audio par son \\
+Fichier des scores lu à chaque image & \f{ui\_menus.c} & Houssein & Lecture une seule fois \\
+Replays de plus de 4095 coups mal relus & \f{storage.c} & Saoussan & Lecture des lignes de longueur quelconque \\
+Niveaux 1 et 2 résolus en un seul coup & \f{level\_01/02.txt} & Saoussan, Khouloud & Niveaux redessinés (5 et 6 coups) \\
+Blocage le long d'un mur non détecté & \f{rules.c} & Khouloud & Nouvelle règle de blocage \\
+P / Échap sans menu Pause & \f{ui\_board.c} & Douae & Synchronisation dans \f{main.c} \\
+Aucun message après un blocage, clavier figé & \f{ui\_board.c}, \f{main.c} & Douae, Mohammed & Bandeau, son, U et N autorisés \\
+\bottomrule
+\end{tabularx}
+\end{minipage}
+\end{center}
+
+\section{Résultat final}
+Après les corrections, les \textbf{39 tests du moteur passent}, le parcours scripté traverse tous les écrans sans erreur, et le jeu compile sans avertissement. Deux points n'ont pas pu être vérifiés automatiquement : le son (les tests utilisent un pilote audio muet) et le redimensionnement de la fenêtre à la main.
+
+% =====================================================================
+\chapter*{Utilisation de l'Intelligence Artificielle}
+\addcontentsline{toc}{chapter}{Utilisation de l'Intelligence Artificielle}
+\markboth{Utilisation de l'Intelligence Artificielle}{}
+
+Nous pensons qu'il est important d'être transparents sur ce point. Des outils d'intelligence artificielle ont été utilisés à plusieurs moments du projet, toujours comme assistants, et chaque utilisation est signalée directement dans le code :
+\begin{itemize}
+\item \textbf{Gemini :} messages d'avertissement du \f{CMakeLists.txt} (dépendances audio et de fenêtre manquantes sous Linux), et correction d'un problème dans la logique du BFS (\f{bfs.c}).
+\item \textbf{Claude :} vérification et correction du module Storage, avec le prompt utilisé recopié en tête de \f{storage.c}.
+\item \textbf{Assistant IA pour l'interface :} calcul du placement du plateau, rendu SDL3 et gestion du clavier, avec des blocs « Prompt IA / Résultat IA » dans \f{ui\_board.c} ; clarification de fonctions SDL3 pour \f{assets.c}.
+\item \textbf{Claude Code (Anthropic) :} analyse complète du dépôt, écriture du programme de tests \f{tests/test\_engine.c}, parcours scriptés et captures d'écran, aide à l'écriture de la boucle principale, correction des bugs du tableau 5.1 (chaque correction est marquée « Correction : Claude (Claude Code) » dans le code), création des niveaux 6 à 10, et aide à la rédaction de ce rapport.
+\end{itemize}
+Dans tous les cas, nous avons relu, compris et testé le code proposé avant de le garder. L'IA nous a fait gagner du temps, surtout pour trouver les bugs, mais la conception, l'architecture et les choix du projet sont les nôtres.
+
+\chapter*{Conclusion Générale}
+\addcontentsline{toc}{chapter}{Conclusion Générale}
+\markboth{Conclusion Générale}{}
+
+Le projet réalisé dans le cadre du module de programmation en langage C avait pour objectif de concevoir et développer un jeu Sokoban complet, avec une interface graphique, en équipe de cinq.
+
+Au terme de ce travail, nous avons obtenu un jeu fonctionnel : 10 niveaux, Undo et Redo, indice et solution optimale, détection des blocages, scores, Replay et son. Sur le plan technique, ce projet a permis de consolider plusieurs compétences clés :
+\begin{enumerate}
+\item \textbf{Structures de données dynamiques :} piles, files et tables de hachage, utilisées pour de vrais besoins et pas seulement en exercice.
+\item \textbf{Gestion de la mémoire :} allocation, libération, et gestion propre des cas d'erreur.
+\item \textbf{Architecture :} le découpage en trois couches a rendu le moteur testable seul, et a permis à cinq personnes de travailler en parallèle.
+\item \textbf{Travail en équipe :} branches Git, Pull Requests, et surtout l'importance de tester l'ensemble, pas seulement sa propre partie.
+\end{enumerate}
+Bien que le jeu soit opérationnel, plusieurs perspectives d'évolution sont envisageables :
+\begin{itemize}[label={\color{bleu}\symb ➢}]
+\item Un \textbf{éditeur de niveaux} intégré au jeu.
+\item Un solveur plus efficace, qui ne raisonne que sur les \textbf{poussées de caisses}, pour résoudre des niveaux beaucoup plus grands.
+\item Le calcul de l'indice dans un \textbf{fil d'exécution séparé}, pour que l'interface ne s'arrête jamais.
+\item Des \textbf{niveaux classiques} importés depuis les collections de la communauté Sokoban.
+\end{itemize}
+En conclusion, ce projet a constitué une expérience enrichissante, marquant une étape significative dans notre formation d'ingénieurs et dans la préparation aux exigences du développement professionnel.
+
+\chapter*{Bibliographie}
+\addcontentsline{toc}{chapter}{Bibliographie}
+\markboth{Bibliographie}{}
+
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.4em,itemsep=0.5em]
+\item KERNIGHAN, Brian W. et RITCHIE, Dennis M. \textit{Le langage C (norme ANSI)}. Éditions Dunod.
+\item DELANNOY, Claude. \textit{Programmer en langage C}. Éditions Eyrolles.
+\item CORMEN, Thomas H. et al. \textit{Algorithmique} (parcours en largeur, tables de hachage). Éditions Dunod.
+\item Pr. ABOUREZQ, Manar. (2026). \textit{Supports du cours de programmation en langage C}. École des Sciences de l'Information.
+\item Documentation officielle de SDL3. \url{https://wiki.libsdl.org/SDL3/}
+\item Documentation officielle de SDL3\_ttf. \url{https://wiki.libsdl.org/SDL3_ttf/}
+\item Documentation officielle de CMake. \url{https://cmake.org/documentation/}
+\item Référence du langage C (cppreference). \url{https://en.cppreference.com/w/c}
+\item Fonction de hachage FNV. \url{http://www.isthe.com/chongo/tech/comp/fnv/}
+\item Sokoban Wiki (règles et notation des niveaux). \url{http://sokobano.de/wiki/}
+\item Documentation de Git. \url{https://git-scm.com/doc}
+\item Astah UML Documentation. \url{https://astah.net/support/}
+\end{enumerate}
+
+\chapter*{Annexes}
+\addcontentsline{toc}{chapter}{Annexes}
+\markboth{Annexes}{}
+
+\section*{Annexe A : Compiler et lancer le jeu}
+\addcontentsline{toc}{section}{Annexe A : Compiler et lancer le jeu}
+Depuis la racine du projet (SDL3 et SDL3\_ttf sont compilés automatiquement depuis \f{externals/}) :
+\begin{lstlisting}[style=plain]
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build -j
+cd build && ./Sokoban
+\end{lstlisting}
+Sous Linux, pour avoir le son et les barres de titre, il faut installer les en-têtes audio avant la première compilation (par exemple \f{pipewire-devel} et \f{libdecor-devel} sous Fedora). Le \f{CMakeLists.txt} affiche un avertissement s'ils manquent.
+
+\section*{Annexe B : Lancer les tests du moteur}
+\addcontentsline{toc}{section}{Annexe B : Lancer les tests du moteur}
+\begin{lstlisting}[style=plain]
+gcc -std=c17 -Wall -Wextra -I. tests/test_engine.c core/*.c storage/*.c -o test_engine
+mkdir -p /tmp/sokotest/data && ln -sfn "$PWD/assets" /tmp/sokotest/assets
+(cd /tmp/sokotest && "$OLDPWD/test_engine")
+\end{lstlisting}
+Le test écrit un fichier de scores : on le lance depuis un dossier temporaire pour ne pas toucher aux vrais scores.
+
+\section*{Annexe C : Créer un nouveau niveau}
+\addcontentsline{toc}{section}{Annexe C : Créer un nouveau niveau}
+Il suffit d'ajouter un fichier \f{assets/levels/level\_11.txt} avec les caractères du tableau 3.2. Attention à deux règles : un seul joueur, et autant de caisses que de cibles. Et comme le menu affiche au plus 10 niveaux sur deux lignes, il faudra adapter \f{ui\_menus.c} au-delà.
+
+\vfill
+\begin{center}
+{\Large\itshape « Simplicity is prerequisite for reliability. »}\\[0.5em]
+{\bfseries Edsger W. Dijkstra}
+
+\vspace{1.5cm}
+{\Large\bfseries\color{bleu} FIN : MERCI POUR VOTRE LECTURE}
+\end{center}
+\vfill
