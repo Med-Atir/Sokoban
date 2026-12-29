@@ -127,16 +127,17 @@ int ui_menus_init(MenuState *menu, TTF_Font *font, SDL_Texture *bg) {
 /* Correction : Claude (Claude Code) - lit les records une seule fois, a l'ouverture du menu Scores */
 /*
  * Prépare le texte des 10 premières lignes du menu Scores
- * ("Level 3 : 6 pas | 2 poussees | 1.1 s" ou "Level 4 : Aucun record").
+ * ("Level 3 : 981 pts | 6 pas | 2 poussees | 1.1 s" ou "Level 4 : Aucun record").
  */
 static void load_score_lines(MenuState *menu) {
     int max_show = (menu->total_levels > 10) ? 10 : menu->total_levels;
     for (int i = 0; i < max_show; i++) {
         Score sc = { 0 };
         if (storage_load_score(i + 1, &sc)) {
+            /* Correction : Claude (Claude Code) - affiche aussi le score (points), qui decide du record */
             snprintf(menu->score_lines[i], sizeof(menu->score_lines[i]),
-                     "Level %d : %d pas | %d poussees | %.1f s",
-                     i + 1, sc.best_steps, sc.best_pushes, sc.best_time);
+                     "Level %d : %d pts | %d pas | %d poussees | %.1f s",
+                     i + 1, sc.value, sc.best_steps, sc.best_pushes, sc.best_time);
             storage_free_score(&sc);
         } else {
             snprintf(menu->score_lines[i], sizeof(menu->score_lines[i]), "Level %d : Aucun record", i + 1);
@@ -322,7 +323,7 @@ void ui_MENU_SCORES(SDL_Renderer *r, const MenuState *menu) {
         int max_show = (menu->total_levels > 10) ? 10 : menu->total_levels;
 
         for (int i = 0; i < max_show; i++) {
-            SDL_FRect box = { ((float)win_w - 680.0f) / 2.0f, (float)win_h * 0.30f + i * 44.0f, 680.0f, 36.0f }; // Correction : Claude (Claude Code) - sous l'etoile du fond, assez large pour "Level 10" et les grands nombres
+            SDL_FRect box = { ((float)win_w - 820.0f) / 2.0f, (float)win_h * 0.30f + i * 44.0f, 820.0f, 36.0f }; // Correction : Claude (Claude Code) - sous l'etoile du fond, assez large pour "Level 10", le score et les grands nombres
             cree_button(r, menu->font, box, menu->score_lines[i]); // Correction : Claude (Claude Code) - lignes deja chargees
         }
 
