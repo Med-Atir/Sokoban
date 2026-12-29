@@ -16,6 +16,8 @@
 #include "ui/ui_menus.h"
 
 /* Correction : Claude (Claude Code) - bandeau affiche quand une caisse est bloquee (status LOST) */
+// draws the "box stuck" band in the middle of the screen when status == LOST
+// line 2 tells the player what he can still do : U to undo (if he has undos left) or N to restart
 static void draw_lost_banner(SDL_Renderer *ren, TTF_Font *font, int win_w, int win_h, int undo_remaining)
 {
     const char *line1 = "Caisse bloquee !";
@@ -45,6 +47,13 @@ static void draw_lost_banner(SDL_Renderer *ren, TTF_Font *font, int win_w, int w
     }
 }
 
+// entry point : inits SDL + SDL_ttf, opens a 1280x720 resizable window,
+// loads the images, the sounds, the HUD and the menus, then runs the game loop
+// each frame : 1. read the events (menus first, then the board keys)
+//              2. update : keep the menu in sync with the game status (pause, win, lost),
+//                 save the score on a win, timer and replay
+//              3. draw the screen of the current menu
+// everything is freed when the window is closed
 int main(int argc, char *argv[]) {
     (void)argc; (void)argv;
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO) || !TTF_Init()) {

@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <stdbool.h>
 
+/*
+ * rules_in_bounds : 1 si la case (row, col) est bien dans la grille, 0 sinon
+ * (ou si la grille est NULL). Utilisée avant chaque accès à la matrice.
+ */
 int rules_in_bounds(const Grid* grid, int row, int col){
     if (grid == NULL || grid->matrice == NULL) {
         return 0;
@@ -15,6 +19,11 @@ int rules_in_bounds(const Grid* grid, int row, int col){
     return 1;
 }
 
+/*
+ * rules_get_delta : traduit une direction en déplacement sur la grille.
+ * UP -> drow = -1, DOWN -> drow = +1, LEFT -> dcol = -1, RIGHT -> dcol = +1.
+ * Retour : 1 si la direction est valide, 0 pour DIR_NONE.
+ */
 static int rules_get_delta(Directions dir, int* drow, int* dcol){
     *drow = 0;
     *dcol = 0;
@@ -42,6 +51,13 @@ static int rules_get_delta(Directions dir, int* drow, int* dcol){
     return 1;
 }
 
+/*
+ * rules_can_move : vérifie si le joueur placé en pos peut aller dans dir,
+ * sans rien modifier. Le coup est possible si la case suivante est du sol ou
+ * une cible, ou bien une caisse dont la case derrière est libre (sol ou cible).
+ * On ne pousse jamais deux caisses à la fois, et on ne traverse pas un mur.
+ * Retour : 1 si le coup est possible, 0 sinon.
+ */
 int rules_can_move(const Grid* grid, Position pos, Directions dir){
     if (!rules_in_bounds(grid, pos.row, pos.col)) {
         return 0;
@@ -88,6 +104,15 @@ int rules_can_move(const Grid* grid, Position pos, Directions dir){
     return 0;
 }
 
+/*
+ * rules_move : effectue le déplacement (après avoir vérifié rules_can_move).
+ * - Si une caisse est devant, elle avance d'une case : elle devient BOX_TARGET
+ *   si elle arrive sur une cible, et box_targets est mis à jour.
+ * - Le joueur avance ; son ancienne case redevient sol ou cible.
+ * - *player_pos reçoit la nouvelle position, *pushed_box vaut 1 si une caisse
+ *   a été poussée (le moteur s'en sert pour l'Undo).
+ * Retour : 1 si le joueur a bougé, 0 sinon.
+ */
 int rules_move(Grid* grid, Position* player_pos,Directions dir, int* pushed_box){
     if (pushed_box != NULL) {
         *pushed_box = 0;
@@ -158,6 +183,12 @@ int rules_move(Grid* grid, Position* player_pos,Directions dir, int* pushed_box)
     return 1;
 }
 
+/*
+ * rules_apply_sequence : joue une suite de coups écrite en lettres
+ * (U haut, D bas, L gauche, R droite), par exemple "LUDRRU".
+ * Retour : 1 si tous les coups ont été joués, 0 dès qu'un coup est impossible
+ * ou qu'une lettre est inconnue.
+ */
 int rules_apply_sequence(Grid* grid, Position* player_pos,const char* moves){
     if (grid == NULL || player_pos == NULL || moves == NULL) {
         return 0;
@@ -197,6 +228,11 @@ int rules_apply_sequence(Grid* grid, Position* player_pos,const char* moves){
     return 1;
 }
 
+/*
+ * rules_won : 1 si le niveau est gagné, c'est-à-dire si toutes les cibles
+ * portent une caisse (box_targets == nb_targets) et qu'il ne reste aucune
+ * caisse hors cible. 0 sinon.
+ */
 int rules_won(const Grid* grid){
     if (grid == NULL || grid->matrice == NULL ||
         grid->nb_targets <= 0) {
@@ -223,11 +259,21 @@ int rules_won(const Grid* grid){
  * La caisse touche un mur du cote (wrow, wcol). Elle ne peut plus que glisser le long de ce mur.
  * Si tout le couloir (ferme par des murs aux deux bouts) a ce mur sans ouverture et ne contient
  * aucune cible, la caisse ne pourra jamais atteindre une cible. */
+/*
+ * rules_is_wall : 1 si la case est un mur ou se trouve hors de la grille.
+ */
 static int rules_is_wall(const Grid* grid, int row, int col)
 {
     return !rules_in_bounds(grid, row, col) || grid->matrice[row][col] == WALL;
 }
 
+/*
+ * rules_dead_along_wall : 1 si la caisse en (row, col), collée au mur situé du
+ * côté (wrow, wcol), ne pourra plus jamais atteindre une cible.
+ * On parcourt le couloir le long du mur dans les deux sens jusqu'aux murs du
+ * bout : s'il y a une cible ou une ouverture dans le mur, la caisse n'est pas
+ * perdue (renvoie 0).
+ */
 static int rules_dead_along_wall(const Grid* grid, int row, int col, int wrow, int wcol)
 {
     if (!rules_is_wall(grid, row + wrow, col + wcol)) {
@@ -253,6 +299,14 @@ static int rules_dead_along_wall(const Grid* grid, int row, int col, int wrow, i
     return 1;
 }
 
+/*
+ * rules_lost : 1 si au moins une caisse hors cible est bloquée pour toujours,
+ * donc si la partie ne peut plus être gagnée.
+ * Deux cas sont détectés :
+ *   - la caisse est dans un coin (un mur en haut ou en bas ET à gauche ou à droite) ;
+ *   - la caisse est collée à un mur sans issue et sans cible (rules_dead_along_wall).
+ * Le moteur passe alors le statut à LOST, et le solveur ignore ces positions.
+ */
 int rules_lost(const Grid* grid)
 {
     if (grid == NULL || grid->matrice == NULL) {

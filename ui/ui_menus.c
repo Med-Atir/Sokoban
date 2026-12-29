@@ -3,6 +3,10 @@
 #include <stdlib.h>
 
 /* 1. cree un bouton */
+/*
+ * Dessine un bouton : un rectangle sombre avec une bordure claire, et le
+ * texte label centré dedans.
+ */
 static void cree_button(SDL_Renderer *r, TTF_Font *font, SDL_FRect rect, const char *label) {
     float tw = 0.0f, th = 0.0f;
     /* Fond sombre */
@@ -35,6 +39,9 @@ static void cree_button(SDL_Renderer *r, TTF_Font *font, SDL_FRect rect, const c
 }
 
 /* 2. verifier l emplacement de souris */
+/*
+ * Retour : 1 si le point (x, y) du clic est dans le rectangle rect, 0 sinon.
+ */
 static int detect_clic(SDL_FRect rect, float x, float y) {
     if (x >= rect.x && x <= rect.x + rect.w &&
         y >= rect.y && y <= rect.y + rect.h) {
@@ -44,6 +51,11 @@ static int detect_clic(SDL_FRect rect, float x, float y) {
 }
 
 /* 3. pour construire button de Menu_main */
+/*
+ * Calcule la position des boutons PLAY et Consulter Scores, centrés dans la
+ * fenêtre. La même fonction sert au dessin et au clic, pour qu'ils restent
+ * toujours au même endroit.
+ */
 static void get_buttons_rects(float win_w, float win_h, SDL_FRect *btn_PLAY, SDL_FRect *btn_Scores_) {
     float w = 260.0f, h = 55.0f;
     float x = ((float)win_w - w) / 2.0f;
@@ -54,6 +66,9 @@ static void get_buttons_rects(float win_w, float win_h, SDL_FRect *btn_PLAY, SDL
 }
 
 /* Positions des 3 boutons verticaux pour PAUSE et WIN */
+/*
+ * Les 3 rectangles sont centrés horizontalement et verticalement, séparés de 20 px.
+ */
 static void get_center_3_rects(int win_w, int win_h, SDL_FRect rects[3]) {
     float w = 280.0f, h = 50.0f, esp = 20.0f;
     float x = ((float)win_w - w) / 2.0f;
@@ -65,11 +80,17 @@ static void get_center_3_rects(int win_w, int win_h, SDL_FRect rects[3]) {
 }
 
 /* Position du bouton Retour en bas à gauche (LEVELS et SCORES) */
+/*
+ * Retour : le rectangle du bouton Retour (140 x 45 px, à 20 px du bord gauche).
+ */
 static SDL_FRect get_back_rect(int win_h) {
     return (SDL_FRect){ 20.0f, (float)win_h - 60.0f, 140.0f, 45.0f };
 }
 
 /* Positions des 2 boutons de contrôle du Replay en bas */
+/*
+ * rects[0] : Lecture / Pause, rects[1] : Quitter Replay, centrés en bas.
+ */
 static void get_replay_rects(int win_w, int win_h, SDL_FRect rects[2]) {
     float w = 160.0f, h = 40.0f, esp = 20.0f;
     float start_x = ((float)win_w - (2.0f * w + esp)) / 2.0f;
@@ -80,6 +101,11 @@ static void get_replay_rects(int win_w, int win_h, SDL_FRect rects[2]) {
 }
 
 /* 4. initialisation du menu */
+/*
+ * Met le menu sur l'écran principal, compte les niveaux disponibles et
+ * remet à zéro l'état du Replay. bg est l'image de fond des menus.
+ * Retour : 1 si tout va bien, 0 si menu ou font est NULL.
+ */
 int ui_menus_init(MenuState *menu, TTF_Font *font, SDL_Texture *bg) {
     if (!menu || !font) {
         return 0;
@@ -99,6 +125,10 @@ int ui_menus_init(MenuState *menu, TTF_Font *font, SDL_Texture *bg) {
 }
 
 /* Correction : Claude (Claude Code) - lit les records une seule fois, a l'ouverture du menu Scores */
+/*
+ * Prépare le texte des 10 premières lignes du menu Scores
+ * ("Level 3 : 6 pas | 2 poussees | 1.1 s" ou "Level 4 : Aucun record").
+ */
 static void load_score_lines(MenuState *menu) {
     int max_show = (menu->total_levels > 10) ? 10 : menu->total_levels;
     for (int i = 0; i < max_show; i++) {
@@ -115,6 +145,10 @@ static void load_score_lines(MenuState *menu) {
 }
 
 /* 5. menu Main */
+/*
+ * Dessine le menu principal : l'image de fond et les boutons PLAY et
+ * Consulter Scores.
+ */
 void ui_MENU_MAIN(SDL_Renderer *r, const MenuState *menu) {
     if (r && menu) {
         SDL_FRect btn_PLAY, btn_Scores;
@@ -135,6 +169,10 @@ void ui_MENU_MAIN(SDL_Renderer *r, const MenuState *menu) {
 }
 
 /* 6. menu Levels */
+/*
+ * Dessine un bouton par niveau, 5 par ligne, sous l'étoile de l'image de fond,
+ * et le bouton Retour.
+ */
 void ui_MENU_LEVELS(SDL_Renderer *r, const MenuState *menu) {
     if (r && menu) {
         int win_w = 0, win_h = 0;
@@ -167,6 +205,10 @@ void ui_MENU_LEVELS(SDL_Renderer *r, const MenuState *menu) {
 }
 
 /* 7. barre du bas pendant le jeu */
+/*
+ * Dessine la barre du bas pendant la partie, avec 6 boutons :
+ * Undo, Redo, Reset, Hint, Replay, Pause.
+ */
 void ui_MENU_Play(SDL_Renderer *r, const MenuState *menu) {
     if (r && menu) {
         int win_w = 0, win_h = 0;
@@ -193,6 +235,10 @@ void ui_MENU_Play(SDL_Renderer *r, const MenuState *menu) {
 }
 
 /* 8. menu Victoire */
+/*
+ * Dessine l'écran de victoire : le titre "NIVEAU TERMINE !" et les boutons
+ * Niveau Suivant, Solution Optimale et Menu Principal.
+ */
 void ui_MENU_WIN(SDL_Renderer *r, const MenuState *menu) {
     if (r && menu) {
         int win_w = 0, win_h = 0;
@@ -231,6 +277,10 @@ void ui_MENU_WIN(SDL_Renderer *r, const MenuState *menu) {
     }
 }
 /* 9. menu Pause */
+/*
+ * Dessine un voile sombre par-dessus le plateau et les boutons Reprendre,
+ * Recommencer et Menu Principal.
+ */
 void ui_MENU_PAUSE(SDL_Renderer *r, const MenuState *menu) {
     if (r && menu) {
         int win_w = 0, win_h = 0;
@@ -253,6 +303,10 @@ void ui_MENU_PAUSE(SDL_Renderer *r, const MenuState *menu) {
 }
 
 /* 10. menu Scores */
+/*
+ * Dessine une ligne par niveau (10 au maximum) avec son record, et le bouton
+ * Retour. Les lignes ont été préparées par load_score_lines.
+ */
 void ui_MENU_SCORES(SDL_Renderer *r, const MenuState *menu) {
     if (r && menu) {
         int win_w = 0, win_h = 0;
@@ -277,6 +331,10 @@ void ui_MENU_SCORES(SDL_Renderer *r, const MenuState *menu) {
 }
 
 /* 11. menu Replay */
+/*
+ * Dessine la barre du Replay en bas : Lecture / Pause et Quitter Replay.
+ * Le plateau lui-même est dessiné par ui_board_render.
+ */
 void ui_MENU_REPLAY(SDL_Renderer *r, const MenuState *menu) {
     if (r && menu) {
         int win_w = 0, win_h = 0;
@@ -295,6 +353,10 @@ void ui_MENU_REPLAY(SDL_Renderer *r, const MenuState *menu) {
 }
 
 /* 12. avancement automatique du Replay */
+/*
+ * Appelée à chaque image pendant le Replay : joue le coup suivant toutes les
+ * 0,4 seconde, et arrête la lecture à la fin des coups.
+ */
 void ui_menus_update_replay(MenuState *menu, Game_State *state, double dt) {
     if (menu && state && menu->replay_playing && menu->replay_moves) {
         menu->replay_timer += dt;
@@ -310,6 +372,16 @@ void ui_menus_update_replay(MenuState *menu, Game_State *state, double dt) {
 }
 
 /* 13. gestion des clics souris */
+/*
+ * Traite un clic de souris selon le menu affiché :
+ *   - MAIN : PLAY ou Scores ;
+ *   - LEVELS : lance le niveau choisi (l'ancienne partie est détruite) ;
+ *   - PLAY : les 6 boutons de la barre du bas ;
+ *   - PAUSE, WIN, SCORES, REPLAY : les boutons de chaque écran.
+ * state est un pointeur sur la partie, car elle peut être recréée ici.
+ * Le son du clic est joué dès qu'un bouton a été touché.
+ * Retour : 1 si le clic a été utilisé par un menu, 0 sinon.
+ */
 int ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, Game_State **state, AudioBank *audio) {
     int handled = 0;
 
@@ -495,6 +567,9 @@ int ui_menus_handle_event(const SDL_Event *e, SDL_Renderer *r, MenuState *menu, 
 }
 
 /* 14. liberation memoire */
+/*
+ * Libère les coups du Replay s'il en reste en mémoire.
+ */
 void ui_menus_destroy(MenuState *menu) {
     if (menu && menu->replay_moves) {
         free(menu->replay_moves);

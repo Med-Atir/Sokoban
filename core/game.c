@@ -19,6 +19,8 @@
 //         rev = UP;
 //    return rev;
 // }
+// returns the position one cell further in direction dir (no check, just math)
+// used by undo to find where the pushed box is now
 static Position one_step(Position pos,Directions dir) {
     if (dir == LEFT)
         pos.col--;
@@ -31,6 +33,10 @@ static Position one_step(Position pos,Directions dir) {
     return pos;
 }
 
+// creates a new game for this level : loads the grid from the level file,
+// finds the player, creates the undo/redo stacks and sets the quotas
+// (5 undo, 1 hint), counters and time at 0, status PLAYING
+// returns NULL if the level doesnt exist, has no player or malloc fails (no leak)
 Game_State* game_init(int level) {
     Game_State* game = (Game_State*)malloc(sizeof(Game_State));
     if (game != NULL) {
@@ -58,6 +64,11 @@ Game_State* game_init(int level) {
     }
     return game;
 }
+// plays one move if the rules allow it :
+// moves the player (and the box), saves the move in the undo stack,
+// empties the redo stack (a new move erases the "future"), updates steps/pushes
+// then checks if the level is WON or LOST (box stuck)
+// returns 1 if the player moved, 0 otherwise (wall, not PLAYING, ...)
 int game_move(Game_State* game,Directions dir) {
     if (game == NULL || game->grid == NULL || dir == DIR_NONE || game->status != PLAYING || !rules_can_move(game->grid,game->player_position,dir)) {
         return 0;
@@ -78,6 +89,13 @@ int game_move(Game_State* game,Directions dir) {
         game->status = LOST;
     return 1;
 }
+// cancels the last move using the top of the undo stack :
+// the player goes back to his old position, and if a box was pushed
+// it is brought back on the cell where the player was
+// box_targets is updated if a box leaves/enters a target
+// the move goes in the redo stack, status goes back to PLAYING (works after LOST too)
+// costs 1 undo (5 per level) even if it is redone after
+// returns 1 if done, 0 if no undo left, empty stack, PAUSE or WON
 int game_undo(Game_State* game) {
     if (game == NULL || game->status == PAUSE || game->grid == NULL || game->undo_remaining <= 0 || game->status == WON || pile_vide(game->undo_pile)) {
         return 0;
@@ -125,6 +143,9 @@ int game_undo(Game_State* game) {
     game->undo_remaining--;
     return 1;
 }
+// replays the last cancelled move (top of the redo stack)
+// it goes back in the undo stack, but DOESNT give the undo back (no cheating)
+// returns 1 if done, 0 if nothing to redo or the move is not possible anymore
 int game_redo(Game_State* game) {
     if (game == NULL || game->grid == NULL || game->status != PLAYING || pile_vide(game->redo_pile) || !rules_can_move(game->grid,game->player_position,game->redo_pile->pile->dir)){
         return 0;
@@ -145,6 +166,8 @@ int game_redo(Game_State* game) {
         game->status = LOST;
     return 1;
 }
+// converts a letter of a replay string to a direction : U D L R
+// any other char gives DIR_NONE
 Directions switch_dir(char c) {
     Directions dir;
     switch (c) {
@@ -166,6 +189,9 @@ Directions switch_dir(char c) {
     }
     return dir;
 }
+// asks the solver for the next best move and stores it in game->hint_dir
+// (the board draws it in yellow). costs 1 hint only if a direction was found
+// returns the direction, DIR_NONE if no hint left / no solution / not PLAYING
 Directions game_hint(Game_State* game) {
     if (game == NULL || game->status != PLAYING || game->grid == NULL || game->hint_remaining <= 0) {
         return DIR_NONE;
@@ -175,6 +201,9 @@ Directions game_hint(Game_State* game) {
         game->hint_remaining--;
     return game->hint_dir;
 }
+// restarts the level from zero : reloads the grid from the file, clears both
+// stacks and gives back all the quotas, counters and time
+// returns 1 if done, 0 if the level file cant be loaded (the game is unchanged)
 int game_reset(Game_State* game) {
     if (game == NULL)
         return 0;
@@ -197,6 +226,8 @@ int game_reset(Game_State* game) {
     game->player_position = grid_find_player(game->grid);
     return 1;
 }
+// switches PLAYING <-> PAUSE (the timer stops while in PAUSE)
+// does nothing if the game is WON or LOST
 void game_pause(Game_State* game) {
     if (game == NULL)
         return;
@@ -205,11 +236,15 @@ void game_pause(Game_State* game) {
     else if (game->status == PLAYING)
         game->status = PAUSE;
 }
+// returns all the moves played since the start, in order (from the undo stack)
+// used by the in-game Replay button and saved with the score
+// NULL if no move yet, the caller frees the string
 char* game_replay(const Game_State* game) {// cette fonction fournit une chaine U L R ...etc pour refaire les mouvements exactes
     if (game == NULL || game->undo_pile == NULL) // Correction : Claude (Claude Code) - plus besoin de WON : le bouton Replay marche en cours de partie
         return NULL;
     return to_string(game->undo_pile);
 }
+// frees the grid, both stacks and the game itself (NULL is accepted)
 void game_destroy(Game_State* game) {
     if (game != NULL) {
         grid_free(game->grid);
@@ -218,11 +253,17 @@ void game_destroy(Game_State* game) {
         free(game);
     }
 }
+// adds dt seconds to the game timer, only while PLAYING
+// called every frame by the main loop
 void game_time_update(Game_State* game,double dt) {
     if (game == NULL || game->status != PLAYING || dt <=0)
         return;
     game->time+=dt;
 }
+// optimal solution of the level FROM THE START (for the win screen)
+// we load a fresh copy of the level so the current game is not touched
+// works ONLY when status == WON : call it BEFORE game_reset !
+// returns NULL otherwise, the caller frees the string
 char* game_get_optimal_chemin(const Game_State* game) {
     if (game == NULL || game->status != WON)
         return NULL;
@@ -232,6 +273,8 @@ char* game_get_optimal_chemin(const Game_State* game) {
     game_destroy(tmp);
     return op;
 }
+// plays the move number step_idx of the string moves (used by the replay)
+// returns 1 if the move was played, 0 at the end of the string or if blocked
 int game_step_play(Game_State* game, const char* moves, int step_idx) { // step_idx is the number of the current step
     if (game == NULL || moves == NULL || step_idx < 0 || step_idx >= (int)strlen(moves))
         return 0;
@@ -240,6 +283,9 @@ int game_step_play(Game_State* game, const char* moves, int step_idx) { // step_
         return 0;
     return game_move(game,dir);
 }
+// computes the score of a WON game and saves it only if it beats the record
+// of this level (or if there is no record yet)
+// returns 1 if a new record was saved, 0 otherwise
 int game_best_save(const Game_State* game) {
     if (game == NULL || game->status != WON)
         return 0;
@@ -267,6 +313,11 @@ int game_best_save(const Game_State* game) {
     free(current);
     return 1;
 }
+// score of a WON game :
+// 1000 - 2*steps - 3*pushes - seconds - 100 if the hint was used - 30 per undo used
+// never under 50. the replay string is saved with it
+// returns NULL if the game is not WON or malloc fails
+// the caller frees score->replay_moves AND the score
 Score* game_calculate_score(const Game_State* game) {
     if (game == NULL || game->status != WON)
         return NULL;
@@ -294,6 +345,7 @@ Score* game_calculate_score(const Game_State* game) {
     score->value = val;
     return score;
 }
+// the opposite of switch_dir : direction -> letter U D L R ('N' for DIR_NONE)
 char switch_str(Directions dir) {
     char c;
     switch (dir) {

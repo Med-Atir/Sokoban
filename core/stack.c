@@ -7,6 +7,8 @@
 
 #include "game.h"
 
+// creates an EMPTY undo/redo stack (no cell yet, taille = 0)
+// returns NULL if malloc fails, so always check it before using it
 Pile pile_init(void) {
     Pile p = (Pile)malloc(sizeof(filo));
     if (p != NULL) {
@@ -15,9 +17,15 @@ Pile pile_init(void) {
     }
     return p;
 }
+// 1 if the stack is empty (or NULL), 0 otherwise
+// a NULL stack counts as empty so the other functions never touch a NULL pointer
 int pile_vide(Pile p) {
     return p == NULL || p->taille == 0;
 }
+// pushes one move on TOP of the stack (LIFO) :
+// dir = the direction played, pos = the OLD player position (before the move)
+// pu_box = 1 if this move pushed a box (needed by undo to bring the box back)
+// returns 1 if pushed, 0 if p is NULL or malloc failed
 int empiler(Pile p,Directions dir,Position pos,int pu_box) {
     if (p != NULL) {
         MvtCellule* c = (MvtCellule*)malloc(sizeof(MvtCellule));
@@ -36,6 +44,8 @@ int empiler(Pile p,Directions dir,Position pos,int pu_box) {
     }
     return 0;
 }
+// removes the top move and frees its cell (does nothing if the stack is empty)
+// read p->pile BEFORE calling it if you need the move, after this it is gone
 void depiler(Pile p) {
     if (!pile_vide(p)) {
         MvtCellule* q = p->pile;
@@ -44,10 +54,13 @@ void depiler(Pile p) {
         free(q);
     }
 }
+// frees every cell AND the stack itself, p cant be used after this
 void pile_destroy(Pile p) {
     pile_clear(p);
     free(p);
 }
+// frees every cell but KEEPS the stack (taille back to 0), so it can be reused
+// used by game_reset and by game_move to empty the redo stack after a new move
 void pile_clear(Pile p) {
     if (!pile_vide(p)) {
         for (int i = 0;i<p->taille;i++) {
@@ -58,6 +71,10 @@ void pile_clear(Pile p) {
         p->taille = 0;
     }
 }
+// turns the stack into a string of moves like "LUDRRU" (U/D/L/R)
+// the top of the stack is the LAST move, so we write the string from the end
+// to get the moves in the order they were played
+// returns NULL if the stack is empty, the string must be freed by the caller
 char* to_string(Pile p) {
     if (pile_vide(p)) {
         return NULL;

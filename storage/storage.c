@@ -26,6 +26,11 @@
 /* Format d'une ligne : level_id steps pushes time value replay */
 
 /* Compter les niveaux disponibles */
+/*
+ * Ouvre assets/levels/level_01.txt, level_02.txt, ... et s'arrête au premier
+ * fichier qui manque. Pour ajouter un niveau, il suffit donc d'ajouter le
+ * fichier suivant. Retour : le nombre de niveaux trouvés.
+ */
 int storage_count_levels(void)
 {
     int count = 0;
@@ -50,6 +55,16 @@ int storage_count_levels(void)
 }
 
 /* Charger un niveau depuis un fichier */
+/*
+ * Lit le fichier du niveau level_id en deux passes :
+ *   1. calcul des dimensions (nombre de lignes, ligne la plus longue) ;
+ *   2. remplissage de la grille caractère par caractère :
+ *      '#' mur, ' ' sol, '@' joueur, '$' caisse, '.' cible,
+ *      '*' caisse sur cible, '+' joueur sur cible.
+ * Les cibles sont comptées dans nb_targets (et box_targets pour '*').
+ * Retour : la grille (à libérer avec grid_free), ou NULL si le fichier
+ * n'existe pas, est vide ou contient un caractère inconnu.
+ */
 Grid *storage_load_level(int level_id)
 {
     char filename[100];
@@ -175,6 +190,10 @@ Grid *storage_load_level(int level_id)
 /* Correction : Claude (Claude Code) - lit une ligne entiere quelle que soit sa longueur
  * (l'ancien tampon de 5000 octets coupait les longs replays). Chaine a liberer avec free().
  * Renvoie NULL a la fin du fichier ; *failed vaut 1 si la memoire a manque. */
+/*
+ * Lit une ligne complète du fichier, sans limite de longueur : le tampon
+ * double de taille (realloc) tant que la ligne n'est pas finie.
+ */
 static char *read_line(FILE *file, int *failed)
 {
     size_t cap = 256;
@@ -221,6 +240,11 @@ static char *read_line(FILE *file, int *failed)
 /* Lire une ligne du fichier des scores : 1 si elle est valide.
  * Correction : Claude (Claude Code) - le replay n'est plus copie dans un tableau de 4096 :
  * on renvoie sa position et sa longueur dans la ligne. */
+/*
+ * Découpe une ligne "level steps pushes time value replay" :
+ * les 5 nombres vont dans s, *replay pointe sur le début des coups dans la
+ * ligne et *replay_len donne leur longueur (rien n'est alloué ici).
+ */
 static int parse_line(const char *line, Score *s, const char **replay, size_t *replay_len)
 {
     int offset = 0;
@@ -236,6 +260,11 @@ static int parse_line(const char *line, Score *s, const char **replay, size_t *r
 }
 
 /* Écrire un score sur une ligne */
+/*
+ * Écrit un score au format "level steps pushes time value replay".
+ * Un replay vide est écrit "-" pour que la ligne garde toujours 6 champs.
+ * Retour : 1 si l'écriture a réussi, 0 sinon.
+ */
 static int write_line(FILE *file, const Score *s)
 {
     const char *replay = "-";
@@ -249,6 +278,13 @@ static int write_line(FILE *file, const Score *s)
 }
 
 /* Charger le meilleur score d'un niveau */
+/*
+ * Cherche la ligne du niveau level_id dans data/scores.txt et la copie dans
+ * *score. Le replay est copié dans une nouvelle chaîne (score->replay_moves),
+ * à libérer avec storage_free_score. Un replay "-" donne replay_moves = NULL.
+ * Retour : 1 si un record existe pour ce niveau, 0 sinon (pas de fichier,
+ * pas de ligne pour ce niveau, ou mémoire insuffisante).
+ */
 int storage_load_score(int level_id, Score *score)
 {
     FILE *file;
@@ -306,6 +342,15 @@ int storage_load_score(int level_id, Score *score)
 }
 
 /* Enregistrer ou actualiser le meilleur score */
+/*
+ * Enregistre le score s'il bat le record de son niveau, sans jamais risquer
+ * de perdre les autres scores :
+ *   1. tout est écrit dans data/scores.tmp (les autres niveaux sont recopiés) ;
+ *   2. l'ancien scores.txt est renommé en scores.bak ;
+ *   3. scores.tmp devient scores.txt, puis scores.bak est supprimé.
+ * Si une étape échoue, l'ancien fichier est remis en place.
+ * Retour : 1 si le fichier a été mis à jour, 0 en cas d'erreur.
+ */
 int storage_save_score(const Score *score)
 {
     FILE *old_file;
@@ -426,6 +471,9 @@ int storage_save_score(const Score *score)
 }
 
 /* Libérer la mémoire du replay */
+/*
+ * Libère la chaîne du replay et remet le pointeur à NULL (évite un double free).
+ */
 void storage_free_score(Score *score)
 {
     if (score != NULL)

@@ -6,6 +6,13 @@ notamment ceux pouvant survenir lors de la manipulation des ressources à traver
  */
 #include "ui/assets.h"
 
+/*
+ * charger_image : charge une image .bmp et la transforme en texture SDL.
+ * Si transparent vaut 1, la couleur magenta (255, 0, 255) devient
+ * transparente : c'est le fond des sprites des caisses et du joueur.
+ * Le filtre NEAREST garde les pixels nets quand l'image est agrandie.
+ * Retour : la texture, ou NULL si le fichier est introuvable (erreur affichée).
+ */
 static SDL_Texture *charger_image(SDL_Renderer *renderer, const char *chemin, int transparent)
 {
     SDL_Surface *surface = SDL_LoadBMP(chemin);
@@ -29,6 +36,13 @@ static SDL_Texture *charger_image(SDL_Renderer *renderer, const char *chemin, in
     return texture;
 }
 
+/*
+ * assets_init : charge toutes les ressources du jeu : les 11 images
+ * (mur, sol, cible, caisse, caisse sur cible, joueur dans 4 directions et par
+ * défaut, fond des menus) et la police font.ttf en taille 24.
+ * Retour : 1 si tout est chargé ; 0 si une ressource manque (tout ce qui a
+ * déjà été chargé est libéré et le jeu ne démarre pas).
+ */
 int assets_init(Assets *assets, SDL_Renderer *renderer)
 {
     if (assets == NULL || renderer == NULL) {
@@ -74,6 +88,11 @@ int assets_init(Assets *assets, SDL_Renderer *renderer)
     return 1;
 }
 /* fin du bloc*/
+/*
+ * assets_free : détruit toutes les textures et ferme la police, puis remet la
+ * structure à zéro. SDL_DestroyTexture accepte NULL, on peut donc l'appeler
+ * même si le chargement s'est arrêté au milieu.
+ */
 void assets_free(Assets *assets){
 
     SDL_DestroyTexture(assets->tex_wall);
