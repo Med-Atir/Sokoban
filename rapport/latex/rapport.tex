@@ -1,0 +1,236 @@
+\documentclass[12pt,a4paper,oneside]{report}
+\usepackage[a4paper,margin=2.4cm,headheight=15pt]{geometry}
+\usepackage{fontspec}
+\newfontfamily\symb{Noto Sans Symbols 2}
+\setmainfont{Liberation Sans}
+\setmonofont{Liberation Mono}[Scale=0.9]
+\usepackage[french]{babel}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{listings}
+\usepackage[most]{tcolorbox}
+\usepackage{booktabs,tabularx,array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{tocloft}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{bleu}{RGB}{31,78,140}
+\definecolor{bleuclair}{RGB}{232,240,251}
+\definecolor{vert}{RGB}{30,120,60}
+\definecolor{orange}{RGB}{190,90,10}
+\definecolor{grisfond}{RGB}{246,247,249}
+\definecolor{violet}{RGB}{110,40,150}
+
+% ---------- titres ----------
+\titleformat{\chapter}[display]{\bfseries\color{bleu}}{\large\scshape Chapitre \thechapter}{0.4em}{\Huge}[{\color{bleu}\titlerule[1pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{24pt}
+\titleformat{name=\chapter,numberless}[block]{\bfseries\color{bleu}\Huge}{}{0pt}{}[{\color{bleu}\titlerule[1pt]}]
+\titlespacing*{name=\chapter,numberless}{0pt}{-10pt}{24pt}
+\titleformat{\section}{\Large\bfseries\color{bleu}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{bleu!85!black}}{\thesubsection.}{0.6em}{}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{gray}Projet Sokoban en C -- ESI}
+\fancyhead[R]{\small\color{gray}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+\renewcommand{\chaptermark}[1]{\markboth{#1}{}}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.22}
+\setlength{\parskip}{0.6em}
+\setlength{\emergencystretch}{3em}
+\linespread{1.12}
+\setlist{itemsep=0.2em,topsep=0.3em}
+\DeclareRobustCommand{\_}{\textunderscore\allowbreak}
+
+\captionsetup{font={small,it},labelfont={bf,color=bleu},textfont={color=bleu!70!black},labelsep=colon}
+\captionsetup[table]{position=top}
+\renewcommand{\cftchapfont}{\bfseries}
+\renewcommand{\cftchappagefont}{\bfseries}
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+
+% ---------- code ----------
+\lstdefinestyle{c}{
+  language=C, basicstyle=\ttfamily\small,
+  keywordstyle=\color{bleu}\bfseries, commentstyle=\color{vert}\itshape, stringstyle=\color{orange},
+  numbers=left, numberstyle=\scriptsize\color{gray}, numbersep=1.1em,
+  backgroundcolor=\color{grisfond}, frame=leftline, framerule=2pt, rulecolor=\color{bleu!60},
+  xleftmargin=3.2em, framexleftmargin=0.3em,
+  breaklines=true, postbreak=\mbox{\textcolor{gray}{$\hookrightarrow$}\space},
+  columns=fullflexible, keepspaces=true, showstringspaces=false, tabsize=4,
+  morekeywords={bool,true,false,size_t,Uint64},
+  emph={Grid,Cases,Position,Directions,Game_State,MvtCellule,filo,Pile,SDL_FRect},
+  emphstyle=\color{violet}\bfseries, upquote=true
+}
+\lstdefinestyle{plain}{style=c, language={}, emph={}, morekeywords={}, numbers=none, xleftmargin=0.6em}
+\lstset{style=c}
+\newcommand{\code}[3]{\lstinputlisting[firstline=#2,lastline=#3,firstnumber=#2,title={\small\color{gray}\texttt{\detokenize{#1}}, lignes #2 à #3}]{src/#1}}
+\newcommand{\f}[1]{\texttt{#1}}
+\newcommand{\fig}[3]{\begin{center}\begin{minipage}{\linewidth}\centering\includegraphics[width=#2\linewidth]{media/#1}\captionof{figure}{#3}\end{minipage}\end{center}}
+\newcommand{\pourquoi}[1]{\textbf{\color{bleu}« #1 »}}
+
+\begin{document}
+
+% =================== PAGE DE GARDE ===================
+\begin{titlepage}
+\thispagestyle{empty}
+\noindent\includegraphics[height=2.2cm]{media/image1.png}\hfill\includegraphics[height=2.8cm]{media/image2.png}
+
+\vspace{1.4cm}
+\begin{center}
+{\Large\bfseries TRONC COMMUN INGÉNIERIE :}\\[0.4em]
+{\Large\bfseries CYCLE INGÉNIEUR D'ÉTAT}
+
+\vspace{1.4cm}
+\begin{tcolorbox}[colback=bleu,colframe=bleu,arc=3pt,width=0.92\linewidth,halign=center,top=14pt,bottom=14pt]
+\color{white}
+{\Large\bfseries RAPPORT DE PROJET DE FIN DE MODULE}\\[0.5em]
+{\large\bfseries PROGRAMMATION EN LANGAGE C}\\[1em]
+{\normalsize\bfseries INTITULÉ :}\\[0.4em]
+{\LARGE\bfseries Conception et Développement\\[0.15em] d'un Jeu Sokoban}\\[0.5em]
+{\large\itshape en C17 avec SDL3 et SDL3\_ttf}
+\end{tcolorbox}
+
+\vspace{1.6cm}
+\begin{minipage}[t]{0.48\linewidth}
+\raggedright
+{\large\bfseries\color{bleu} Réalisé par :}\\[0.5em]
+ATIR MOHAMMED\\
+BOUHSINE EL HOUSSEIN\\
+NASSEF KHOULOUD\\
+SAKI DOUAE\\
+LHAWA SAOUSSAN
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}
+\raggedleft
+{\large\bfseries\color{bleu} Encadré par :}\\[0.5em]
+Pr. MANAR ABOUREZQ
+\end{minipage}
+
+\vfill
+{\itshape Année Universitaire :}\\[0.2em]
+{\large\bfseries 2026/2027}
+\end{center}
+\end{titlepage}
+
+\pagenumbering{roman}
+\setcounter{page}{2}
+
+% =================== PAGES LIMINAIRES ===================
+\chapter*{Remerciements}
+\addcontentsline{toc}{chapter}{Remerciements}
+\markboth{Remerciements}{}
+
+Avant toute chose, nous rendons grâce à Allah, le Tout-Puissant, pour nous avoir accordé la force, la patience et la persévérance nécessaires pour mener à bien ce travail.
+
+Nous tenons à exprimer nos plus sincères remerciements à notre encadrante, \textbf{Pr. MANAR ABOUREZQ}, pour ses orientations précieuses, sa disponibilité et la qualité de ses enseignements tout au long de ce module de programmation en langage C.
+
+Nos remerciements s'étendent également à l'ensemble du corps professoral de l'\textbf{École des Sciences de l'Information} pour la rigueur de la formation dispensée durant ce semestre du tronc commun.
+
+Nous remercions aussi chaque membre de l'équipe : ce projet n'aurait pas été possible sans le travail de chacun sur sa partie, les discussions (parfois longues) sur l'architecture, et la patience de tout le monde pendant les fusions Git.
+
+Enfin, nous remercions toutes les personnes qui, de près ou de loin, ont apporté leur soutien et leurs remarques constructives pour la réussite de ce projet.
+
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé}
+\markboth{Résumé}{}
+
+Dans le cadre du projet de fin de module de programmation en langage C du tronc commun ingénierie à l'École des Sciences de l'Information, ce projet porte sur la conception et le développement d'un jeu de réflexion \textbf{Sokoban} complet, avec une interface graphique.
+
+L'objectif principal de ce travail est de mettre en pratique les notions vues pendant le semestre : l'allocation dynamique, les pointeurs, les structures, les fichiers, et surtout les structures de données dynamiques (piles, files, tables de hachage) pour produire un jeu jouable, découpé proprement en modules et réalisé en équipe de cinq personnes.
+
+Sur le plan technique, le jeu est écrit en \textbf{C17} et utilise \textbf{SDL3} pour l'affichage, le clavier, la souris et le son, ainsi que \textbf{SDL3\_ttf} pour le texte. Il propose 10 niveaux, l'annulation et le rétablissement des coups (Undo / Redo) avec une pile, un indice et une solution optimale calculés par un solveur \textbf{BFS}, la détection des caisses bloquées, la sauvegarde des meilleurs scores et un lecteur de Replay.
+
+Le projet est organisé en trois couches indépendantes : un moteur pur C (\f{core/}), une couche de fichiers (\f{storage/}) et une interface graphique (\f{ui/}). Ce découpage nous a permis de tester le moteur seul, sans fenêtre, avec un programme de tests automatiques.
+
+\textbf{Mots clés :}\\
+C17, SDL3, SDL3\_ttf, CMake, Sokoban, Jeu 2D, Structures de données, Pile, File, BFS, Table de hachage, FNV-1a, Allocation dynamique, Pointeurs, Fichiers, Undo, Redo, Replay, Git, UML.
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\markboth{Abstract}{}
+
+\begin{otherlanguage}{english}
+As part of the end-of-module project in C programming for the engineering common core at the School of Information Sciences, this project covers the design and development of a complete \textbf{Sokoban} puzzle game with a graphical interface.
+
+The main objective of this work is to put into practice the concepts studied during the semester: dynamic memory allocation, pointers, structures, files and, above all, dynamic data structures (stacks, queues, hash tables), in order to deliver a playable game that is cleanly split into modules and built by a team of five students.
+
+From a technical standpoint, the game is written in \textbf{C17} and uses \textbf{SDL3} for rendering, keyboard, mouse and sound, together with \textbf{SDL3\_ttf} for text. It offers 10 levels, undo and redo of moves through a stack, a hint and an optimal solution computed by a \textbf{BFS} solver, detection of stuck boxes, best-score saving and a replay player.
+
+The project is organised in three independent layers: a pure C engine (\f{core/}), a file layer (\f{storage/}) and a graphical interface (\f{ui/}). This split allowed us to test the engine on its own, without a window, through an automated test program.
+
+\textbf{Keywords:}\\
+C17, SDL3, SDL3\_ttf, CMake, Sokoban, 2D game, Data structures, Stack, Queue, BFS, Hash table, FNV-1a, Dynamic allocation, Pointers, Files, Undo, Redo, Replay, Git, UML.
+\end{otherlanguage}
+
+\renewcommand{\contentsname}{Table des matières}
+\clearpage
+\addcontentsline{toc}{chapter}{Table des matières}
+\tableofcontents
+
+\renewcommand{\listfigurename}{Table des figures}
+\clearpage
+\addcontentsline{toc}{chapter}{Table des figures}
+\listoffigures
+
+\renewcommand{\listtablename}{Liste des tableaux}
+\clearpage
+\addcontentsline{toc}{chapter}{Liste des tableaux}
+\listoftables
+
+\chapter*{Liste des abréviations}
+\addcontentsline{toc}{chapter}{Liste des abréviations}
+\markboth{Liste des abréviations}{}
+
+\begin{tabularx}{\linewidth}{@{}>{\bfseries\color{bleu}}lX@{}}
+API & Application Programming Interface (Interface de programmation). \\
+BFS & Breadth-First Search (Parcours en largeur). \\
+BMP & Bitmap (format d'image non compressé). \\
+ESI & École des Sciences de l'Information. \\
+FIFO & First In, First Out (Premier entré, premier sorti) : le principe d'une file. \\
+FNV-1a & Fowler--Noll--Vo : fonction de hachage simple et rapide. \\
+HUD & Head-Up Display : la barre d'informations affichée pendant le jeu. \\
+IA & Intelligence Artificielle. \\
+IDE & Integrated Development Environment (Environnement de Développement Intégré). \\
+LIFO & Last In, First Out (Dernier entré, premier sorti) : le principe d'une pile. \\
+PR & Pull Request (demande de fusion sur GitHub). \\
+SDL & Simple DirectMedia Layer : bibliothèque multimédia (fenêtre, rendu, clavier, son). \\
+TTF & TrueType Font (format de police de caractères). \\
+UI & User Interface (Interface Utilisateur). \\
+UML & Unified Modeling Language (Langage de modélisation unifié). \\
+WAV & Waveform Audio File Format (format de son non compressé). \\
+\end{tabularx}
+
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+\markboth{Introduction générale}{}
+\pagenumbering{arabic}
+
+Les jeux de réflexion sont un excellent terrain pour un projet de programmation : les règles sont simples à expliquer, mais leur implémentation demande de vraies structures de données, une gestion rigoureuse de la mémoire et une bonne organisation du code. Le \textbf{Sokoban}, inventé au Japon en 1981, en est l'exemple parfait : un magasinier doit pousser des caisses sur des cibles dans un entrepôt, sans jamais pouvoir les tirer.
+
+Le présent projet a été réalisé dans le cadre du module de programmation en langage C. Il a pour objectif de concevoir un jeu Sokoban complet, avec une vraie interface graphique, en équipe de cinq. Plus précisément, l'application permet de :
+\begin{itemize}
+\item Jouer à \textbf{10 niveaux} de difficulté croissante, chargés depuis de simples fichiers texte ;
+\item \textbf{Annuler et rétablir} des coups (Undo / Redo) grâce à deux piles dynamiques, avec un quota d'annulations ;
+\item Demander un \textbf{indice} et voir la \textbf{solution optimale} d'un niveau, calculés par un solveur en largeur (BFS) ;
+\item Détecter automatiquement les \textbf{caisses bloquées} et proposer au joueur d'annuler ou de recommencer ;
+\item \textbf{Sauvegarder les meilleurs scores} par niveau et \textbf{revoir} ses coups avec un lecteur de Replay.
+\end{itemize}
+
+Pour la réalisation de ce projet, le choix technologique s'est porté sur le langage \textbf{C17} associé à la bibliothèque \textbf{SDL3} pour la partie graphique et sonore, et \textbf{SDL3\_ttf} pour l'affichage du texte. La compilation est gérée par \textbf{CMake}, et le travail en équipe par \textbf{Git} et \textbf{GitHub}.
+
+Dans une démarche visant à adopter une approche professionnelle, le développement a été précédé par une phase d'analyse et de conception (diagramme de cas d'utilisation, diagramme de classes, découpage en couches), et suivi par une phase de tests automatiques qui nous a permis de trouver et corriger plusieurs bugs avant la remise.
+
+\input{chapitres}
+
+\end{document}
